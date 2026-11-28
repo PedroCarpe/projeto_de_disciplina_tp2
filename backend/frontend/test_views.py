@@ -81,6 +81,13 @@ class HomeVisitanteTests(TestCase):
         self.assertContains(resposta, f'href="{reverse("mapa")}" class="home-cartao ')
         self.assertContains(resposta, "Explorar mapa")
 
+    def test_cartao_estatisticas_aponta_para_rota_real(self) -> None:
+        resposta = self.client.get(reverse("inicio"))
+
+        self.assertContains(
+            resposta, f'href="{reverse("estatisticas")}" class="home-cartao '
+        )
+
     def test_visitante_ve_dois_ctas_reais(self) -> None:
         conteudo = self.client.get(reverse("inicio")).content.decode()
 
@@ -92,7 +99,7 @@ class HomeVisitanteTests(TestCase):
     def test_botoes_indisponiveis_do_visitante_sao_explicitos(self) -> None:
         conteudo = self.client.get(reverse("inicio")).content.decode()
 
-        self.assertEqual(conteudo.count('disabled aria-disabled="true"'), 2)
+        self.assertEqual(conteudo.count('disabled aria-disabled="true"'), 0)
         self.assertNotIn('class="home-nav"', conteudo)
         self.assertNotIn('class="home-nav__item"', conteudo)
 
@@ -141,10 +148,17 @@ class HomeAutenticadoTests(TestCase):
         self.assertNotIn("home_mapa.js", conteudo)
         self.assertNotIn("home-mapa-canvas", conteudo)
 
-    def test_botoes_indisponiveis_do_autenticado_sao_explicitos(self) -> None:
+    def test_cta_registrar_leva_para_tela_de_registro(self) -> None:
         conteudo = self.client.get(reverse("inicio")).content.decode()
 
-        self.assertEqual(conteudo.count('disabled aria-disabled="true"'), 3)
+        self.assertIn(f'href="{reverse("registrar_ocorrencia")}"', conteudo)
+        self.assertNotIn('disabled aria-disabled="true"', conteudo)
+
+    def test_cta_indisponivel_nao_cita_integracao(self) -> None:
+        conteudo = self.client.get(reverse("inicio")).content.decode()
+
+        self.assertIn("Registrar ocorrência", conteudo)
+        self.assertNotIn("O registro de ocorrências ainda será integrado.", conteudo)
 
     def test_autenticado_nao_ve_links_de_login_e_cadastro(self) -> None:
         resposta = self.client.get(reverse("inicio"))
@@ -163,6 +177,66 @@ class HomeAutenticadoTests(TestCase):
         self.assertRedirects(resposta, reverse("inicio"))
         self.assertNotIn("_auth_user_id", self.client.session)
         self.assertContains(self.client.get(reverse("inicio")), "Entrar")
+
+
+class HomeVinculoAdministracaoTests(TestCase):
+    def test_administrador_ve_botao_para_o_painel(self) -> None:
+        usuario = User.objects.create_user(
+            username="admin@exemplo.com",
+            email="admin@exemplo.com",
+            password="senhaSegura123",
+            is_staff=True,
+        )
+        self.client.force_login(usuario)
+
+        resposta = self.client.get(reverse("inicio"))
+
+        self.assertContains(resposta, f'href="{reverse("administracao:painel")}"')
+        self.assertContains(resposta, "Administração")
+
+    def test_usuario_comum_nao_ve_botao_para_o_painel(self) -> None:
+        usuario = User.objects.create_user(
+            username="comum@exemplo.com",
+            email="comum@exemplo.com",
+            password="senhaSegura123",
+        )
+        self.client.force_login(usuario)
+
+        resposta = self.client.get(reverse("inicio"))
+
+        self.assertNotContains(resposta, reverse("administracao:painel"))
+        self.assertNotContains(resposta, "Administração")
+
+    def test_visitante_nao_ve_botao_para_o_painel(self) -> None:
+        resposta = self.client.get(reverse("inicio"))
+
+        self.assertNotContains(resposta, reverse("administracao:painel"))
+        self.assertNotContains(resposta, "Administração")
+
+
+class HomeAlertasTests(TestCase):
+    def test_cartao_alertas_aponta_para_notificacoes(self) -> None:
+        conteudo = self.client.get(reverse("inicio")).content.decode()
+
+        cartao = re.search(
+            rf'<a[^>]*href="{reverse("notificacoes")}"[^>]*home-cartao[^>]*>',
+            conteudo,
+        )
+        self.assertIsNotNone(cartao)
+        self.assertNotIn("disabled", cartao.group(0))
+
+    def test_cartao_alertas_continua_disponivel_para_autenticado(self) -> None:
+        usuario = User.objects.create_user(
+            username="comum@exemplo.com",
+            email="comum@exemplo.com",
+            password="senha123",
+        )
+        self.client.force_login(usuario)
+
+        resposta = self.client.get(reverse("inicio"))
+
+        self.assertContains(resposta, f'href="{reverse("notificacoes")}"')
+        self.assertContains(resposta, "Alertas")
 
 
 class MapaViewTests(TestCase):
@@ -192,6 +266,14 @@ class MapaViewTests(TestCase):
         ):
             self.assertIn(texto, conteudo)
 
+    def test_acoes_indisponiveis_do_mapa_nao_citam_integracao(self) -> None:
+        conteudo = self.client.get(reverse("mapa")).content.decode()
+
+        self.assertIn("Ver detalhes", conteudo)
+        self.assertIn("Acompanhar", conteudo)
+        self.assertNotIn("Página de detalhes ainda será integrada.", conteudo)
+        self.assertNotIn("Recurso de acompanhamento ainda será integrado.", conteudo)
+
     def test_mapa_carrega_leaflet_uma_unica_vez(self) -> None:
         conteudo = self.client.get(reverse("mapa")).content.decode()
 
@@ -205,9 +287,9 @@ class MapaViewTests(TestCase):
         self.assertIn("mapa_config", resposta.context)
         self.assertEqual(
             resposta.context["mapa_config"]["centro"],
-            {"lat": -23.5505, "lng": -46.6333},
+            {"lat": -15.7939, "lng": -47.8828},
         )
-        self.assertEqual(resposta.context["mapa_config"]["zoom"], 13)
+        self.assertEqual(resposta.context["mapa_config"]["zoom"], 11)
         self.assertEqual(resposta.context["mapa_config"]["ocorrencias"], [])
 
     @override_settings(
@@ -331,6 +413,8 @@ class HomeMapaJsTests(SimpleTestCase):
         self.assertIn("function trocarProvedor", self.js)
         self.assertIn("removeLayer", self.js)
         self.assertIn("falhasDeTile", self.js)
+        self.assertIn("O mapa foi ajustado para continuar funcionando.", self.js)
+        self.assertNotIn("provedor alternativo", self.js)
 
 
 class TailwindFrontendTests(TestCase):
@@ -391,8 +475,8 @@ class LoginViewTests(TestCase):
         self.assertContains(response, "Nossa Rua")
         self.assertContains(response, "Nossa rua, cuidada por todos.")
         self.assertContains(response, "Registre, acompanhe e faça parte.")
-        self.assertContains(response, "Ver mapa de ocorrências")
-        self.assertContains(response, f'href="{reverse("mapa")}"')
+        self.assertNotContains(response, "Ver mapa de ocorrências")
+        self.assertNotContains(response, f'href="{reverse("mapa")}"')
         self.assertContains(response, "Acesso ao sistema")
         self.assertContains(response, "Bom ter você de volta.")
         self.assertContains(response, "Entre para acompanhar o que importa para você.")
@@ -642,3 +726,72 @@ class CadastroViewTests(TestCase):
         self.assertEqual(resposta.status_code, 200)
         self.assertContains(resposta, "Este e-mail já está cadastrado.")
         self.assertEqual(User.objects.count(), 1)
+
+class EstatisticasViewTests(TestCase):
+    def test_estatisticas_e_publica_e_usa_template(self) -> None:
+        resposta = self.client.get(reverse("estatisticas"))
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertTemplateUsed(resposta, "usuarios/estatisticas.html")
+
+    def test_estatisticas_tem_filtros_de_periodo_e_regiao(self) -> None:
+        resposta = self.client.get(reverse("estatisticas"))
+
+        self.assertContains(resposta, 'name="data_inicio"')
+        self.assertContains(resposta, 'name="data_fim"')
+        self.assertContains(resposta, 'name="regiao"')
+
+    def test_sem_ocorrencias_mostra_aviso(self) -> None:
+        resposta = self.client.get(reverse("estatisticas"))
+
+        self.assertContains(resposta, "Nenhuma ocorrência registrada no período.")
+
+    def test_periodo_invertido_mostra_erro(self) -> None:
+        resposta = self.client.get(
+            reverse("estatisticas"),
+            {"data_inicio": "2026-11-30", "data_fim": "2026-11-01"},
+        )
+
+        self.assertContains(resposta, "A data inicial deve ser anterior à final.")
+
+    def test_estatisticas_entrega_dados_vazios_para_graficos(self) -> None:
+        resposta = self.client.get(reverse("estatisticas"))
+
+        self.assertContains(resposta, 'id="estatisticas-dados"')
+        self.assertEqual(
+            resposta.context["dados"],
+            {"total": 0, "por_tipo": [], "por_data": []},
+        )
+
+    def test_estatisticas_tem_total_e_dois_graficos(self) -> None:
+        resposta = self.client.get(reverse("estatisticas"))
+
+        self.assertContains(resposta, "data-total")
+        self.assertContains(resposta, 'data-grafico="tipo"')
+        self.assertContains(resposta, 'data-grafico="tempo"')
+
+    def test_estatisticas_carrega_chartjs_e_script(self) -> None:
+        resposta = self.client.get(reverse("estatisticas"))
+
+        self.assertContains(resposta, "chart.umd.min.js")
+        self.assertContains(resposta, "js/estatisticas.js")
+
+class EstatisticasJsTests(SimpleTestCase):
+    caminho_js = (
+        Path(__file__).resolve().parents[1] / "static" / "js" / "estatisticas.js"
+    )
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.js = cls.caminho_js.read_text(encoding="utf-8")
+
+    def test_le_dados_do_json_script(self) -> None:
+        self.assertIn('getElementById("estatisticas-dados")', self.js)
+        self.assertIn("JSON.parse", self.js)
+
+    def test_desenha_dois_graficos(self) -> None:
+        self.assertEqual(self.js.count("new Chart("), 2)
+
+    def test_pagina_funciona_sem_chartjs(self) -> None:
+        self.assertIn('typeof Chart === "undefined"', self.js)

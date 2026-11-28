@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'usuarios',
+    'regioes',
     'ocorrencias',
     'frontend',
 ]
@@ -128,12 +129,15 @@ STATIC_URL = 'static/'
 
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
-# Região inicial do mapa da Home (São Paulo/SP). Ajustável por deploy.
+# Região inicial do mapa da Home (Brasília/DF). Ajustável por deploy.
 MAPA_PADRAO = {
-    'lat': -23.5505,
-    'lng': -46.6333,
-    'zoom': 13,
+    'lat': -15.7939,
+    'lng': -47.8828,
+    'zoom': 11,
 }
+
+# Código oficial da Região Administrativa usada inicialmente pelo sistema.
+REGIAO_INICIAL_CODIGO = 'RA-I'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

@@ -22,6 +22,13 @@ class Ocorrencia(models.Model):
         on_delete=models.PROTECT,
         related_name='ocorrencias',
     )
+    regiao = models.ForeignKey(
+        'regioes.Regiao',
+        on_delete=models.PROTECT,
+        related_name='ocorrencias',
+        null=True,
+        blank=True,
+    )
     descricao = models.TextField(blank=True)
     localizacao = models.PointField(srid=4326, null=True, blank=True)
     criada_em = models.DateTimeField(auto_now_add=True)

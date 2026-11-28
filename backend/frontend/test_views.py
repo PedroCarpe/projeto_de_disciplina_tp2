@@ -4,6 +4,10 @@ from pathlib import Path
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+from datetime import datetime, timezone
+from django.contrib.gis.geos import MultiPolygon, Polygon
+from ocorrencias.models import Ocorrencia
+from regioes.models import Regiao
 
 
 class HomeVisitanteTests(TestCase):
@@ -740,6 +744,8 @@ class EstatisticasViewTests(TestCase):
         self.assertContains(resposta, 'name="data_inicio"')
         self.assertContains(resposta, 'name="data_fim"')
         self.assertContains(resposta, 'name="regiao"')
+        self.assertContains(resposta, 'name="tipo"')
+        self.assertContains(resposta, 'value="buraco"')
 
     def test_sem_ocorrencias_mostra_aviso(self) -> None:
         resposta = self.client.get(reverse("estatisticas"))
@@ -795,3 +801,76 @@ class EstatisticasJsTests(SimpleTestCase):
 
     def test_pagina_funciona_sem_chartjs(self) -> None:
         self.assertIn('typeof Chart === "undefined"', self.js)
+
+class EstatisticasDadosTests(TestCase):
+    def setUp(self) -> None:
+        usuario = User.objects.create_user(
+            username="ana@exemplo.com", password="senhaSegura123"
+        )
+        quadrado = MultiPolygon(
+            Polygon(((-48, -16), (-47, -16), (-47, -15), (-48, -15), (-48, -16))),
+            srid=4326,
+        )
+        piloto = Regiao.objects.create(codigo="RA-I", nome="Plano Piloto", limite=quadrado)
+        tagua = Regiao.objects.create(codigo="RA-III", nome="Taguatinga", limite=quadrado)
+
+        for tipo, regiao in (("buraco", piloto), ("buraco", piloto), ("lixo", tagua)):
+            Ocorrencia.objects.create(tipo=tipo, usuario=usuario, regiao=regiao)
+        antiga = Ocorrencia.objects.create(tipo="lixo", usuario=usuario, regiao=piloto)
+        # auto_now_add ignora a data no create; o update ajusta só para o teste.
+        Ocorrencia.objects.filter(pk=antiga.pk).update(
+            criada_em=datetime(2026, 1, 10, 12, tzinfo=timezone.utc)
+        )
+        self.url = reverse("estatisticas")
+
+    def test_conta_total_e_agrupa_por_tipo_com_nome(self) -> None:
+        dados = self.client.get(self.url).context["dados"]
+
+        self.assertEqual(dados["total"], 4)
+        self.assertEqual(
+            dados["por_tipo"],
+            [
+                {"tipo": "Buraco na via", "quantidade": 2},
+                {"tipo": "Lixo ou entulho", "quantidade": 2},
+            ],
+        )
+
+    def test_agrupa_por_dia_em_ordem(self) -> None:
+        dados = self.client.get(self.url).context["dados"]
+
+        self.assertEqual(dados["por_data"][0], {"data": "2026-01-10", "quantidade": 1})
+        self.assertEqual(sum(item["quantidade"] for item in dados["por_data"]), 4)
+
+    def test_filtra_por_periodo(self) -> None:
+        dados = self.client.get(
+            self.url, {"data_inicio": "2026-01-01", "data_fim": "2026-01-31"}
+        ).context["dados"]
+
+        self.assertEqual(dados["total"], 1)
+
+    def test_filtra_por_tipo(self) -> None:
+        dados = self.client.get(self.url, {"tipo": "buraco"}).context["dados"]
+
+        self.assertEqual(dados["total"], 2)
+
+    def test_filtra_por_regiao(self) -> None:
+        dados = self.client.get(self.url, {"regiao": "RA-III"}).context["dados"]
+
+        self.assertEqual(dados["total"], 1)
+
+    def test_select_de_regiao_lista_regioes_cadastradas(self) -> None:
+        resposta = self.client.get(self.url)
+
+        self.assertContains(resposta, '<option value="RA-I"')
+        self.assertContains(resposta, "Taguatinga")
+
+    def test_data_invalida_mostra_erro_sem_quebrar(self) -> None:
+        resposta = self.client.get(self.url, {"data_inicio": "abc"})
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, "Informe datas válidas.")
+
+    def test_com_ocorrencias_nao_mostra_aviso_de_vazio(self) -> None:
+        resposta = self.client.get(self.url)
+
+        self.assertNotContains(resposta, "Nenhuma ocorrência registrada no período.")

@@ -45,10 +45,26 @@
       </div>
 
       <div class="campo">
+        <label class="campo__etiqueta" for="id_tipo">Tipo</label>
+        <div class="campo__grupo">
+          <select id="id_tipo" name="tipo" class="campo__controle">
+            <option value="">Todos os tipos</option>
+            {% for valor, rotulo in tipos %}
+              <option value="{{ valor }}" {% if filtros.tipo == valor %}selected{% endif %}>{{ rotulo }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="campo">
         <label class="campo__etiqueta" for="id_regiao">Região</label>
         <div class="campo__grupo">
-          <input type="text" id="id_regiao" name="regiao" class="campo__controle"
-            placeholder="Ex.: Asa Norte" value="{{ filtros.regiao }}" />
+          <select id="id_regiao" name="regiao" class="campo__controle">
+            <option value="">Todas as regiões</option>
+            {% for regiao in regioes %}
+              <option value="{{ regiao.codigo }}" {% if filtros.regiao == regiao.codigo %}selected{% endif %}>{{ regiao.nome }}</option>
+            {% endfor %}
+          </select>
         </div>
       </div>
 

@@ -1,10 +1,17 @@
+from datetime import date
+
 from django.conf import settings
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db.models import Count
+from django.db.models.functions import TruncDate
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+
+from ocorrencias.models import Ocorrencia
+from regioes.models import Regiao
 
 MAPA_PADRAO_FALLBACK = {"lat": -23.5505, "lng": -46.6333, "zoom": 13}
 
@@ -130,17 +137,64 @@ def cadastro_view(request: HttpRequest) -> HttpResponse:
     return render(request, "usuarios/cadastro.html", contexto)
 
 def estatisticas_view(request: HttpRequest) -> HttpResponse:
-    """Renderiza a tela de estatísticas com filtros de período e região."""
-    data_inicio = request.GET.get("data_inicio", "")
-    data_fim = request.GET.get("data_fim", "")
+    """Renderiza as estatísticas filtradas por período, tipo e região."""
+    filtros = request.GET
     erro = ""
-    # Datas no formato AAAA-MM-DD (input type="date") comparam certo como texto.
-    if data_inicio and data_fim and data_inicio > data_fim:
+    try:
+        inicio = (
+        date.fromisoformat(filtros["data_inicio"])
+        if filtros.get("data_inicio")
+        else None
+        )
+        fim = (
+        date.fromisoformat(filtros["data_fim"])
+        if filtros.get("data_fim")
+        else None
+        )
+    except ValueError:
+        inicio = fim = None
+        erro = "Informe datas válidas."
+    if inicio and fim and inicio > fim:
         erro = "A data inicial deve ser anterior à final."
-    # shortcut: dados vazios até ligar ao app ocorrencias; trocar pela consulta.
-    dados = {"total": 0, "por_tipo": [], "por_data": []}
+        inicio = fim = None
+
+    consulta = Ocorrencia.objects.all()
+    if inicio:
+        consulta = consulta.filter(criada_em__date__gte=inicio)
+    if fim:
+        consulta = consulta.filter(criada_em__date__lte=fim)
+    if tipo := filtros.get("tipo"):
+        consulta = consulta.filter(tipo=tipo)
+    if regiao := filtros.get("regiao"):
+        consulta = consulta.filter(regiao__codigo=regiao)
+
+    nomes = dict(Ocorrencia.Tipo.choices)
+    por_tipo = consulta.values("tipo").annotate(quantidade=Count("id")).order_by("tipo")
+    por_dia = (
+        consulta.annotate(dia=TruncDate("criada_em"))
+        .values("dia")
+        .annotate(quantidade=Count("id"))
+        .order_by("dia")
+    )
+    dados = {
+        "total": consulta.count(),
+        "por_tipo": [
+            {"tipo": nomes.get(i["tipo"], i["tipo"]), "quantidade": i["quantidade"]}
+            for i in por_tipo
+        ],
+        "por_data": [
+            {"data": i["dia"].isoformat(), "quantidade": i["quantidade"]}
+            for i in por_dia
+        ],
+    }
     return render(
         request,
         "usuarios/estatisticas.html",
-        {"erro": erro, "filtros": request.GET, "dados": dados},
+        {
+            "erro": erro,
+            "filtros": filtros,
+            "dados": dados,
+            "tipos": Ocorrencia.Tipo.choices,
+            "regioes": Regiao.objects.all(),
+        },
     )

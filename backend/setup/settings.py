@@ -26,8 +26,7 @@ SECRET_KEY = 'django-insecure-@ql239tj31(7kc8*_w&*#ltiz2%c2aw5)vm6*w#0aha=#upj7$
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", ".trycloudflare.com"]
-CSRF_TRUSTED_ORIGINS = ["https://*.trycloudflare.com"]
+ALLOWED_HOSTS = []
 
 
 # Application definition

@@ -1,11 +1,12 @@
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
 from django.contrib.auth.models import User
+from django.contrib.gis.geos import MultiPolygon, Point, Polygon
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
-from datetime import datetime, timezone
-from django.contrib.gis.geos import MultiPolygon, Polygon
+
 from ocorrencias.models import Ocorrencia
 from regioes.models import Regiao
 
@@ -811,8 +812,12 @@ class EstatisticasDadosTests(TestCase):
             Polygon(((-48, -16), (-47, -16), (-47, -15), (-48, -15), (-48, -16))),
             srid=4326,
         )
-        piloto = Regiao.objects.create(codigo="RA-I", nome="Plano Piloto", limite=quadrado)
-        tagua = Regiao.objects.create(codigo="RA-III", nome="Taguatinga", limite=quadrado)
+        piloto = Regiao.objects.create(
+            codigo="RA-I", nome="Plano Piloto", limite=quadrado
+        )
+        tagua = Regiao.objects.create(
+            codigo="RA-III", nome="Taguatinga", limite=quadrado
+        )
 
         for tipo, regiao in (("buraco", piloto), ("buraco", piloto), ("lixo", tagua)):
             Ocorrencia.objects.create(tipo=tipo, usuario=usuario, regiao=regiao)
@@ -874,3 +879,42 @@ class EstatisticasDadosTests(TestCase):
         resposta = self.client.get(self.url)
 
         self.assertNotContains(resposta, "Nenhuma ocorrência registrada no período.")
+
+class MapaOcorrenciasTests(TestCase):
+    def setUp(self) -> None:
+        usuario = User.objects.create_user(
+            username="ana@exemplo.com", password="senhaSegura123"
+        )
+        quadrado = MultiPolygon(
+            Polygon(((-48, -16), (-47, -16), (-47, -15), (-48, -15), (-48, -16))),
+            srid=4326,
+        )
+        regiao = Regiao.objects.create(
+            codigo="RA-I", nome="Plano Piloto", limite=quadrado
+        )
+        Ocorrencia.objects.create(
+            tipo="calcada",
+            descricao="Calçada quebrada",
+            usuario=usuario,
+            regiao=regiao,
+            localizacao=Point(-47.88, -15.79, srid=4326),
+        )
+        Ocorrencia.objects.create(tipo="lixo", usuario=usuario)  # sem localização
+
+    def test_mapa_recebe_apenas_ocorrencias_com_localizacao(self) -> None:
+        resposta = self.client.get(reverse("mapa"))
+
+        ocorrencias = resposta.context["mapa_config"]["ocorrencias"]
+        self.assertEqual(len(ocorrencias), 1)
+
+    def test_item_do_mapa_tem_formato_do_script(self) -> None:
+        resposta = self.client.get(reverse("mapa"))
+
+        item = resposta.context["mapa_config"]["ocorrencias"][0]
+        self.assertAlmostEqual(item["latitude"], -15.79)
+        self.assertAlmostEqual(item["longitude"], -47.88)
+        self.assertEqual(item["tipo"], "Calçada danificada")
+        self.assertEqual(item["categoria"], "calcada")
+        self.assertEqual(item["bairro"], "Plano Piloto")
+        self.assertEqual(item["descricao"], "Calçada quebrada")
+        datetime.fromisoformat(item["data"])  # quebra se a data não for ISO

@@ -144,42 +144,41 @@ class ConteudoDasAbasTests(TestCase):
             email="gestor@exemplo.com",
             password="senha123",
             is_staff=True,
+            is_superuser=True,
         )
         self.client.force_login(usuario)
         self.resposta = self.client.get(reverse("administracao:painel"))
         self.html = self.resposta.content.decode()
 
-    def test_relatorios_traz_uso_do_sistema_sem_numeros_ficticios(self) -> None:
+    def test_relatorios_traz_indicadores_reais(self) -> None:
         for trecho in (
             "Relatórios de uso do sistema",
-            "Acessos",
+            "Indicadores gerais de participação e atividade da plataforma.",
             "Ocorrências registradas",
+            "Total no banco de dados",
             "Usuários ativos",
-            "Sem dados",
-            "Nenhum relatório disponível ainda.",
+            "Contas habilitadas na plataforma",
+            (
+                "Os indicadores refletem os dados cadastrados até o momento do "
+                "carregamento desta página."
+            ),
         ):
             with self.subTest(trecho=trecho):
                 self.assertContains(self.resposta, trecho)
-        self.assertContains(self.resposta, "Exportar relatório")
-        self.assertContains(self.resposta, "disabled")
+        self.assertNotContains(self.resposta, "Sem dados")
+        self.assertNotContains(self.resposta, "Exportar relatório")
         self.assertNotContains(self.resposta, "Aguardando integração")
 
-    def test_configuracoes_traz_apenas_gestao_de_areas(self) -> None:
+    def test_configuracoes_traz_apenas_regioes_cadastradas(self) -> None:
         for trecho in (
             "Áreas atendidas",
-            (
-                "Cadastre áreas, defina limites geográficos e coordenadas GPS "
-                "para os registros."
-            ),
-            "Cadastrar nova área",
-            "Nome da área",
-            "Latitude",
-            "Longitude",
-            "Limites geográficos",
-            "Definir no mapa",
+            "Regiões cadastradas para validação dos registros e do mapa.",
+            "Código",
+            "Região",
+            "Atualizada em",
             "Nenhuma área cadastrada.",
             "As áreas permitidas aparecerão aqui.",
-            "Nenhuma área é cadastrada ou alterada nesta tela.",
+            "Cadastre e atualize as áreas atendidas pelo sistema.",
         ):
             with self.subTest(trecho=trecho):
                 self.assertContains(self.resposta, trecho)
@@ -193,6 +192,7 @@ class ConteudoDasAbasTests(TestCase):
             "Tipos de ocorrência",
             "Notificações por e-mail",
             "Salvar alterações",
+            "Cadastrar nova área",
         ):
             with self.subTest(trecho=trecho):
                 self.assertNotIn(trecho, painel_configuracoes)
@@ -201,54 +201,59 @@ class ConteudoDasAbasTests(TestCase):
         )
         self.assertNotContains(self.resposta, "integração com o backend")
 
-    def test_configuracoes_acoes_de_area_sao_desabilitadas(self) -> None:
-        for acao in (
-            "Cadastrar nova área",
-            "Definir no mapa",
-            "Editar área",
-            "Remover área",
-        ):
-            with self.subTest(acao=acao):
-                padrao = (
-                    r'(?s)<button type="button" disabled aria-disabled="true"'
-                    rf"[^>]*>.*?{acao}.*?</button>"
-                )
-                self.assertRegex(self.html, padrao)
+    def test_configuracoes_tem_cadastro_edicao_e_validacao(self) -> None:
+        inicio = self.html.index('id="painel-configuracoes"')
+        fim = self.html.index('id="painel-ocorrencias"', inicio)
+        painel_configuracoes = self.html[inicio:fim]
+        self.assertNotIn('disabled aria-disabled="true"', painel_configuracoes)
+        self.assertIn('data-admin-regiao-acao="nova"', painel_configuracoes)
+        self.assertIn('data-admin-regiao-modal="nova"', painel_configuracoes)
+        self.assertIn('data-admin-regiao-modal="editar"', painel_configuracoes)
+        self.assertIn("data-admin-regiao-codigo", painel_configuracoes)
+        self.assertIn("data-admin-regiao-nome", painel_configuracoes)
+        self.assertIn("data-admin-regiao-limite", painel_configuracoes)
+        self.assertIn("data-admin-regioes-status", painel_configuracoes)
+        self.assertNotIn('href="#"', painel_configuracoes)
 
-    def test_ocorrencias_traz_gestao_filtros_detalhes_e_tipos(self) -> None:
+        self.assertNotIn("action=", painel_configuracoes)
+        self.assertNotIn("Região alterada com sucesso", painel_configuracoes)
+
+    def test_ocorrencias_traz_filtros_e_dados_do_modelo(self) -> None:
+        from ocorrencias.models import Ocorrencia
+
         for trecho in (
             "Gerenciar ocorrências",
             "Liste, filtre e acompanhe o andamento das ocorrências registradas.",
             "Buscar ocorrência",
             "Todos os tipos",
             "Todos os status",
-            "Ver detalhes",
+            "Atualizar status",
+            "Nenhuma ocorrência para exibir.",
+            "As ocorrências registradas aparecerão aqui.",
             "Tipos de ocorrência",
             (
-                "Cadastre, edite e desative categorias como buracos, iluminação "
-                "pública e descarte irregular de lixo."
+                "Tipos disponíveis para registro, definidos no cadastro de "
+                "ocorrências."
             ),
-            "Cadastrar tipo",
-            "Nenhum tipo cadastrado.",
-            "Os tipos de ocorrência aparecerão aqui.",
+            "Disponível",
         ):
             with self.subTest(trecho=trecho):
                 self.assertContains(self.resposta, trecho)
 
-        for acao in (
-            "Atualizar status",
-            "Ver detalhes",
-            "Cadastrar tipo",
-            "Editar tipo",
-            "Desativar tipo",
-        ):
-            with self.subTest(acao=acao):
-                padrao = (
-                    r'(?s)<button type="button" disabled aria-disabled="true"'
-                    rf"[^>]*>.*?{acao}.*?</button>"
+        for valor, rotulo in Ocorrencia.Tipo.choices:
+            with self.subTest(tipo=valor):
+                self.assertContains(
+                    self.resposta, f'<option value="{valor}">{rotulo}</option>'
                 )
-                self.assertRegex(self.html, padrao)
+        for valor, rotulo in Ocorrencia.Status.choices:
+            with self.subTest(status=valor):
+                self.assertContains(
+                    self.resposta, f'<option value="{valor}">{rotulo}</option>'
+                )
+        self.assertNotContains(self.resposta, "Tipo criado com sucesso")
         self.assertNotContains(self.resposta, "integração com o backend")
+        self.assertNotIn('href="/admin/', self.html)
+        self.assertNotIn("admin:ocorrencias", self.html)
 
     def test_ocorrencias_usam_status_e_estado_vazio(self) -> None:
         for status in ("Aberto", "Em andamento", "Resolvido"):
@@ -261,19 +266,183 @@ class ConteudoDasAbasTests(TestCase):
         self.assertContains(self.resposta, "Atualizar status")
         self.assertNotContains(self.resposta, "integração com o backend")
 
-    def test_usuarios_nao_simula_bloqueio(self) -> None:
-        self.assertContains(
-            self.resposta, "Nenhum usuário disponível para administração."
+    def test_ocorrencia_registrada_aparece_na_listagem(self) -> None:
+        from ocorrencias.models import Ocorrencia
+
+        usuario = User.objects.get(username="gestor@exemplo.com")
+        ocorrencia = Ocorrencia.objects.create(
+            usuario=usuario,
+            tipo=Ocorrencia.Tipo.BURACO,
+            status=Ocorrencia.Status.EM_ANDAMENTO,
+            descricao="Buraco na Rua das Flores",
         )
-        self.assertContains(self.resposta, "As contas cadastradas aparecerão aqui.")
-        self.assertContains(self.resposta, "Nenhuma conta é alterada nesta tela.")
-        self.assertContains(self.resposta, "Bloquear usuário")
+        resposta = self.client.get(reverse("administracao:painel"))
+        html = resposta.content.decode()
+
+        self.assertContains(resposta, "Buraco na Rua das Flores")
+        self.assertContains(resposta, "Buraco na via")
+        self.assertContains(resposta, "Em andamento")
+        self.assertIn('data-status="em_andamento"', html)
+        self.assertIn('data-admin-ocorrencia-acao="editar"', html)
+        self.assertIn(f'data-ocorrencia-id="{ocorrencia.pk}"', html)
+        self.assertIn('data-ocorrencia-tipo="buraco"', html)
+        self.assertIn('data-ocorrencia-status="em_andamento"', html)
+        self.assertNotIn('href="/admin/', html)
+        self.assertNotContains(resposta, "Nenhuma ocorrência para exibir.")
+
+    def test_ocorrencias_tem_modal_de_edicao(self) -> None:
+        from ocorrencias.models import Ocorrencia
+
+        html = self.html
+        self.assertIn('data-admin-ocorrencia-modal="editar"', html)
+        self.assertIn('role="dialog"', html)
+        self.assertIn('aria-modal="true"', html)
+        self.assertIn("Editar ocorrência", html)
+        self.assertIn("Atualize os campos abaixo", html)
+        self.assertNotIn('href="/admin/', html)
+
+        inicio = html.index('data-admin-ocorrencia-modal="editar"')
+        fim = html.index("ocorrencias-tipos-titulo", inicio)
+        modal = html[inicio:fim]
+        self.assertNotIn("action=", modal)
+        for campo in ("tipo", "status", "regiao", "descricao"):
+            with self.subTest(campo=campo):
+                self.assertIn(f'data-admin-ocorrencia-campo="{campo}"', modal)
+        for valor, rotulo in Ocorrencia.Tipo.choices:
+            with self.subTest(tipo=valor):
+                self.assertIn(f'value="{valor}"', modal)
+                self.assertIn(rotulo, modal)
+        self.assertNotIn('disabled aria-disabled="true"', modal)
+        self.assertIn("Atualizar ocorrência", modal)
+        self.assertNotIn("Salvo com sucesso", modal)
+        self.assertNotIn("alteração aplicada", modal)
+        self.assertIn("data-admin-ocorrencias-status", html)
+
+    def test_usuarios_lista_dados_reais_e_acoes(self) -> None:
+        usuario = User.objects.get(username="gestor@exemplo.com")
+        self.assertContains(self.resposta, "gestor@exemplo.com")
+        self.assertContains(self.resposta, "Ativo")
+        self.assertContains(self.resposta, "Banir usuário")
+        self.assertContains(self.resposta, "Confirmar banimento")
+        self.assertContains(self.resposta, "Desbanir usuário")
+        self.assertContains(self.resposta, "Confirmar reativação")
+        self.assertContains(self.resposta, "Motivo do banimento")
+        self.assertContains(
+            self.resposta, "Banir, reativar e acompanhar as contas cadastradas"
+        )
+        self.assertContains(self.resposta, 'role="dialog"')
+        self.assertContains(self.resposta, 'aria-modal="true"')
+        self.assertNotContains(self.resposta, "Bloquear usuário")
+        self.assertNotContains(self.resposta, "Banimento concluído")
+        self.assertNotContains(self.resposta, "Usuário banido com sucesso")
         self.assertNotContains(self.resposta, "será integrado pelo backend")
+
         painel_usuarios = re.search(
             r'id="painel-usuarios".*?</section>', self.html, re.DOTALL
         )
         self.assertIsNotNone(painel_usuarios)
-        self.assertNotIn("action=", painel_usuarios.group(0))
+        conteudo = painel_usuarios.group(0)
+        self.assertIn("data-admin-usuarios-busca", conteudo)
+        self.assertIn('data-admin-usuarios-filtro="status"', conteudo)
+        self.assertIn('data-status="ativo"', conteudo)
+        self.assertIn('data-admin-usuario-acao="banir"', conteudo)
+        self.assertIn(f'data-usuario-id="{usuario.pk}"', conteudo)
+        self.assertNotIn("action=", conteudo)
+        self.assertNotIn('disabled aria-disabled="true"', conteudo)
+
+    def test_usuario_inativo_aparece_como_banido(self) -> None:
+        User.objects.create_user(
+            username="banido@exemplo.com",
+            email="banido@exemplo.com",
+            password="senha123",
+            first_name="Ana",
+            last_name="Silva",
+            is_active=False,
+        )
+        resposta = self.client.get(reverse("administracao:painel"))
+        painel_usuarios = re.search(
+            r'id="painel-usuarios".*?</section>',
+            resposta.content.decode(),
+            re.DOTALL,
+        )
+        self.assertIsNotNone(painel_usuarios)
+        conteudo = painel_usuarios.group(0)
+
+        self.assertIn("Ana Silva", conteudo)
+        self.assertIn('data-status="banido"', conteudo)
+        self.assertIn("Banido", conteudo)
+        self.assertIn('data-admin-usuario-acao="desbanir"', conteudo)
+
+    def test_botao_atualizar_status_nao_esta_desabilitado(self) -> None:
+        painel = re.search(
+            r'data-admin-ocorrencia-acao="atualizar-status".*?</button>',
+            self.html,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(painel)
+        self.assertNotIn("disabled", painel.group(0))
+        self.assertIn("Atualizar status", painel.group(0))
+
+    def test_tipos_tem_cadastro_edicao_e_desativacao(self) -> None:
+        inicio = self.html.index('id="ocorrencias-tipos-titulo"')
+        tipos = self.html[inicio:]
+        for trecho in (
+            'data-admin-tipo-acao="novo"',
+            'data-admin-tipo-acao="editar"',
+            'data-admin-tipo-acao="desativar"',
+            'data-admin-tipo-modal="novo"',
+            'data-admin-tipo-modal="editar"',
+            'data-admin-tipo-modal="desativar"',
+            "data-admin-tipo-codigo",
+            "data-admin-tipo-nome",
+            "data-admin-tipos-status",
+            "Cadastrar tipo",
+            "Atualizar tipo",
+            "Desativar tipo",
+            "Cadastre, atualize ou desative os tipos disponíveis",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, tipos)
+        self.assertNotIn('disabled aria-disabled="true"', tipos)
+        self.assertNotIn("Tipo desativado com sucesso", tipos)
+
+    def test_regiao_cadastrada_tem_acao_de_edicao(self) -> None:
+        from django.contrib.gis.geos import MultiPolygon, Polygon
+
+        from regioes.models import Regiao
+
+        limite = MultiPolygon(
+            Polygon(((-48, -16), (-47, -16), (-47, -15), (-48, -15), (-48, -16))),
+            srid=4326,
+        )
+        regiao = Regiao.objects.create(
+            codigo="RA-PAINEL", nome="Região do Painel", limite=limite
+        )
+        resposta = self.client.get(reverse("administracao:painel"))
+        conteudo = resposta.content.decode()
+
+        self.assertContains(resposta, "Região do Painel")
+        self.assertIn(f'data-regiao-id="{regiao.pk}"', conteudo)
+        self.assertIn('data-regiao-codigo="RA-PAINEL"', conteudo)
+        self.assertIn('data-admin-regiao-acao="editar"', conteudo)
+
+    def test_relatorios_tem_distribuicao_e_periodo(self) -> None:
+        for trecho in (
+            "Usuários cadastrados",
+            "data-admin-relatorio-cadastrados",
+            "data-admin-relatorio-inicio",
+            "data-admin-relatorio-fim",
+            "data-admin-relatorio-tipos",
+            "data-admin-relatorio-status",
+            "Ocorrências por tipo",
+            "Ocorrências por status",
+            (
+                "As distribuições usam as 50 ocorrências mais recentes "
+                "carregadas no painel."
+            ),
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertContains(self.resposta, trecho)
 
 
 class AdminJsTests(SimpleTestCase):
@@ -316,3 +485,146 @@ class AdminJsTests(SimpleTestCase):
         ):
             with self.subTest(trecho=trecho):
                 self.assertNotIn(trecho, self.js)
+
+    def test_filtros_da_tabela_sao_locais(self) -> None:
+        for trecho in (
+            "data-admin-ocorrencias-busca",
+            "data-admin-ocorrencias-filtro",
+            "data-admin-ocorrencia",
+            'addEventListener("input"',
+            'addEventListener("change"',
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+
+    def test_filtros_de_usuarios_sao_locais(self) -> None:
+        for trecho in (
+            "data-admin-usuarios-busca",
+            'data-admin-usuarios-filtro="status"',
+            "data-admin-usuario",
+            'addEventListener("input"',
+            'addEventListener("change"',
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+
+    def test_modais_de_usuarios_registram_acoes(self) -> None:
+        for trecho in (
+            "data-admin-usuario-acao",
+            "data-admin-usuario-modal",
+            "botao.dataset.usuarioId",
+            "botao.dataset.usuarioNome",
+            "data-admin-usuario-motivo",
+            "data-admin-usuario-form",
+            "validarMotivo",
+            "evento.preventDefault()",
+            '"Escape"',
+            '"Tab"',
+            "acaoAdministrativaEmSessao",
+            "acoesPendentes",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+
+        for trecho in (
+            "Banimento realizado",
+            "sucesso",
+            "fetch(",
+            "XMLHttpRequest",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertNotIn(trecho, self.js)
+
+    def test_modal_de_edicao_de_ocorrencia_tem_campos(self) -> None:
+        for trecho in (
+            "data-admin-ocorrencia-modal",
+            "abrirModalOcorrencia",
+            "data-admin-ocorrencia-campo",
+            "data-admin-ocorrencia-id",
+            "data-admin-ocorrencia-fechar",
+            "data-admin-ocorrencia-form",
+            "atualizarOcorrencia",
+            '"Escape"',
+            '"Tab"',
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+
+        for trecho in (
+            "Alteração salva",
+            "Status atualizado",
+            "fetch(",
+            "XMLHttpRequest",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertNotIn(trecho, self.js)
+
+    def test_abas_e_modais_tem_navegacao_por_teclado(self) -> None:
+        for trecho in (
+            '"ArrowRight"',
+            '"ArrowLeft"',
+            '"Home"',
+            '"End"',
+            '"Escape"',
+            '"Tab"',
+            "focoNoModal",
+            "perfil-modal-aberto",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+
+    def test_atualizar_status_abre_edicao_quando_ha_uma_ocorrencia(self) -> None:
+        for trecho in (
+            '[data-admin-ocorrencia-acao="atualizar-status"]',
+            "visiveis.length === 1",
+            "abrirModalOcorrencia(botaoEditar)",
+            "Filtre até restar uma ocorrência",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+
+    def test_tipos_e_regioes_registram_solicitacoes(self) -> None:
+        for trecho in (
+            "data-admin-tipo-acao",
+            "data-admin-tipo-modal",
+            "data-admin-tipo-form",
+            "criarTipo",
+            "editarTipo",
+            "desativarTipo",
+            "validarTipo",
+            "registrar(",
+            "data-admin-regiao-acao",
+            "data-admin-regiao-modal",
+            "data-admin-regiao-form",
+            "criarRegiao",
+            "editarRegiao",
+            "validarRegiao",
+            "acoesPendentes",
+            "data-admin-regiao-limite",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+
+        for trecho in (
+            "Tipo criado com sucesso",
+            "Região atualizada com sucesso",
+            "fetch(",
+            "XMLHttpRequest",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertNotIn(trecho, self.js)
+
+    def test_relatorio_usa_apenas_dados_carregados(self) -> None:
+        for trecho in (
+            "data-admin-relatorio-cadastrados",
+            "data-admin-relatorio-tipos",
+            "data-admin-relatorio-status",
+            "data-admin-relatorio-inicio",
+            "data-admin-relatorio-fim",
+            "desenharDistribuicao",
+            "dentroDoPeriodo",
+            "linhasUsuarios.length",
+            "Nenhuma ocorrência no período selecionado",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)

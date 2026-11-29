@@ -1,0 +1,162 @@
+<section id="painel-usuarios" data-admin-painel="usuarios" role="tabpanel" aria-labelledby="aba-usuarios" tabindex="0" hidden>
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h2 class="m-0 text-lg font-extrabold tracking-[-0.02em] text-tinta">Usuários</h2>
+      <p class="mb-0 mt-1.5 max-w-xl text-[0.8125rem] leading-relaxed text-[#67756c]">
+        Contas cadastradas na plataforma e ações administrativas disponíveis.
+      </p>
+    </div>
+  </div>
+
+  <p class="mb-0 mt-5 rounded-xl border border-borda bg-[#fdfcf9] px-4 py-3 text-[0.75rem] leading-relaxed text-[#67756c]">
+    Banir, reativar e acompanhar as contas cadastradas na plataforma.
+  </p>
+
+  <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div class="flex flex-col gap-2">
+      <label for="usuarios-busca" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Pesquisar usuário</label>
+      <input id="usuarios-busca" type="search" data-admin-usuarios-busca placeholder="Nome ou e-mail" class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" />
+    </div>
+    <div class="flex flex-col gap-2">
+      <label for="usuarios-filtro-status" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Status da conta</label>
+      <select id="usuarios-filtro-status" data-admin-usuarios-filtro="status" class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70">
+        <option value="">Todos os status</option>
+        <option value="ativo">Ativo</option>
+        <option value="banido">Banido</option>
+      </select>
+    </div>
+    <div class="flex flex-col justify-end gap-2">
+      <p data-admin-usuarios-contador aria-live="polite" class="m-0 flex h-11 items-center rounded-xl border border-borda bg-[#fdfcf9] px-3.5 text-[0.75rem] font-bold text-[#67756c]">
+        {{ usuarios|length }} conta(s) carregada(s)
+      </p>
+    </div>
+  </div>
+
+  <div class="mt-5 overflow-x-auto rounded-[1.25rem] border border-borda">
+    <table class="w-full min-w-[40rem] border-collapse text-left">
+      <thead class="bg-[#fdfcf9]">
+        <tr>
+          <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Nome</th>
+          <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">E-mail</th>
+          <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Cadastro</th>
+          <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Status</th>
+          <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Ações</th>
+        </tr>
+      </thead>
+      <tbody data-admin-usuarios-lista>
+        {% for usuario in usuarios %}
+          {% if usuario.banido or not usuario.is_active %}
+            {% with situacao="banido" %}
+              <tr data-admin-usuario data-status="banido" data-busca="{{ usuario.get_full_name|default:usuario.username }} {{ usuario.email }}">
+                <td class="px-4 py-3 text-[0.8125rem] font-semibold text-tinta">{{ usuario.get_full_name|default:usuario.username }}</td>
+                <td class="px-4 py-3 text-[0.8125rem] text-[#67756c]">{{ usuario.email|default:"—" }}</td>
+                <td class="px-4 py-3 text-[0.8125rem] text-[#67756c]">{{ usuario.date_joined|date:"d/m/Y"|default:"—" }}</td>
+                <td class="px-4 py-3 text-[0.8125rem]">
+                  <span class="inline-flex min-h-[1.75rem] items-center rounded-full bg-red-50 px-2.5 py-1 text-[0.6875rem] font-extrabold text-red-700">Banido</span>
+                  {% if usuario.motivo_banimento %}
+                    <span class="mt-1 block max-w-[18rem] break-words text-[0.6875rem] leading-relaxed text-[#879389]">Motivo: {{ usuario.motivo_banimento }}</span>
+                  {% endif %}
+                </td>
+                <td class="px-4 py-3 text-[0.8125rem]">
+                  <button type="button" data-admin-usuario-acao="desbanir" data-usuario-id="{{ usuario.pk }}" data-usuario-nome="{{ usuario.get_full_name|default:usuario.username }}" class="inline-flex min-h-[2.25rem] items-center rounded-xl border border-verde px-3 text-[0.75rem] font-extrabold text-verde transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">
+                    Desbanir usuário
+                  </button>
+                </td>
+              </tr>
+            {% endwith %}
+          {% else %}
+            <tr data-admin-usuario data-status="ativo" data-busca="{{ usuario.get_full_name|default:usuario.username }} {{ usuario.email }}">
+              <td class="px-4 py-3 text-[0.8125rem] font-semibold text-tinta">{{ usuario.get_full_name|default:usuario.username }}</td>
+              <td class="px-4 py-3 text-[0.8125rem] text-[#67756c]">{{ usuario.email|default:"—" }}</td>
+              <td class="px-4 py-3 text-[0.8125rem] text-[#67756c]">{{ usuario.date_joined|date:"d/m/Y"|default:"—" }}</td>
+              <td class="px-4 py-3 text-[0.8125rem]">
+                <span class="inline-flex min-h-[1.75rem] items-center rounded-full bg-salvia/70 px-2.5 py-1 text-[0.6875rem] font-extrabold text-verde-escuro">Ativo</span>
+              </td>
+              <td class="px-4 py-3 text-[0.8125rem]">
+                <button type="button" data-admin-usuario-acao="banir" data-usuario-id="{{ usuario.pk }}" data-usuario-nome="{{ usuario.get_full_name|default:usuario.username }}" class="inline-flex min-h-[2.25rem] items-center rounded-xl border border-red-200 px-3 text-[0.75rem] font-extrabold text-red-700 transition hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
+                  Banir usuário
+                </button>
+              </td>
+            </tr>
+          {% endif %}
+        {% empty %}
+          <tr>
+            <td colspan="5" class="px-4 py-10 text-center">
+              <span class="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-salvia/70 text-verde">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="9" cy="8" r="3.2" />
+                  <path d="M3 19v-1a6 6 0 0 1 12 0v1M16 5.2a3.2 3.2 0 0 1 0 5.6M18 19v-1a5.9 5.9 0 0 0-2-4.3" />
+                </svg>
+              </span>
+              <strong class="block text-sm font-extrabold text-verde-escuro">Nenhum usuário disponível para administração.</strong>
+              <span class="mt-1 block text-[0.75rem] text-[#67756c]">As contas cadastradas aparecerão aqui.</span>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p data-admin-usuarios-vazio hidden class="mb-0 mt-3 text-[0.75rem] text-[#879389]">Nenhuma conta com esses filtros.</p>
+  <p data-admin-usuarios-status role="status" aria-live="polite" class="mb-0 mt-3 text-[0.75rem] font-semibold text-[#67756c]"></p>
+
+  <div data-admin-usuario-modal="banir" hidden role="dialog" aria-modal="true" aria-labelledby="admin-banir-titulo" aria-describedby="admin-banir-aviso" tabindex="-1" class="perfil-modal fixed inset-0 z-50 flex items-end justify-center bg-[#26323b]/50 p-4 sm:items-center">
+    <div class="perfil-modal__cartao w-full max-w-lg rounded-[1.25rem] border border-borda bg-white p-5 shadow-[0_22px_60px_rgba(38,50,59,0.18)] sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="home__eyebrow mb-2 mt-0 text-[0.625rem]">AÇÃO ADMINISTRATIVA</p>
+          <h2 id="admin-banir-titulo" class="m-0 text-xl font-extrabold tracking-[-0.03em] text-tinta">Banir usuário</h2>
+        </div>
+        <button type="button" data-admin-usuario-fechar aria-label="Fechar confirmação" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-borda bg-white text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <p class="mb-0 mt-5 text-[0.8125rem] leading-relaxed text-[#67756c]">
+        Usuário selecionado: <strong data-admin-usuario-nome class="font-extrabold text-tinta"></strong>
+      </p>
+      <p id="admin-banir-aviso" class="mb-0 mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[0.75rem] leading-relaxed text-red-700">
+        O banimento impedirá o acesso da conta à plataforma e encerrará sua participação nas ocorrências. Esta ação é crítica e não pode ser desfeita sem uma reativação explícita.
+      </p>
+
+      <form data-admin-usuario-form="banir" novalidate class="m-0 mt-5">
+        <label for="admin-banir-motivo" class="mb-2 block text-[0.6875rem] font-extrabold text-[#5e6b73]">Motivo do banimento</label>
+        <textarea id="admin-banir-motivo" name="motivo" data-admin-usuario-motivo required minlength="5" rows="3" aria-describedby="admin-banir-erro" placeholder="Descreva o motivo do banimento" class="w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-[0.8125rem] text-tinta transition focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70"></textarea>
+        <p id="admin-banir-erro" data-admin-usuario-erro hidden class="mb-0 mt-2 text-[0.75rem] font-bold text-red-700">Informe o motivo do banimento com pelo menos 5 caracteres.</p>
+
+        <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" data-admin-usuario-fechar class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl border border-borda bg-white px-4 text-[0.75rem] font-extrabold text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Cancelar</button>
+          <button type="submit" class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl bg-red-600 px-4 text-[0.75rem] font-extrabold text-white transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Confirmar banimento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div data-admin-usuario-modal="desbanir" hidden role="dialog" aria-modal="true" aria-labelledby="admin-desbanir-titulo" aria-describedby="admin-desbanir-aviso" tabindex="-1" class="perfil-modal fixed inset-0 z-50 flex items-end justify-center bg-[#26323b]/50 p-4 sm:items-center">
+    <div class="perfil-modal__cartao w-full max-w-lg rounded-[1.25rem] border border-borda bg-white p-5 shadow-[0_22px_60px_rgba(38,50,59,0.18)] sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="home__eyebrow mb-2 mt-0 text-[0.625rem]">AÇÃO ADMINISTRATIVA</p>
+          <h2 id="admin-desbanir-titulo" class="m-0 text-xl font-extrabold tracking-[-0.03em] text-tinta">Desbanir usuário</h2>
+        </div>
+        <button type="button" data-admin-usuario-fechar aria-label="Fechar confirmação" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-borda bg-white text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <p class="mb-0 mt-5 text-[0.8125rem] leading-relaxed text-[#67756c]">
+        Usuário selecionado: <strong data-admin-usuario-nome class="font-extrabold text-tinta"></strong>
+      </p>
+      <p id="admin-desbanir-aviso" class="mb-0 mt-3 rounded-xl border border-borda bg-[#fdfcf9] px-4 py-3 text-[0.75rem] leading-relaxed text-[#67756c]">
+        A reativação devolverá o acesso da conta à plataforma. Confirme apenas se o motivo do banimento foi reconsiderado.
+      </p>
+
+      <form data-admin-usuario-form="desbanir" class="m-0 mt-5">
+        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" data-admin-usuario-fechar class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl border border-borda bg-white px-4 text-[0.75rem] font-extrabold text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Cancelar</button>
+          <button type="submit" class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl bg-verde-escuro px-4 text-[0.75rem] font-extrabold text-white transition hover:bg-[#173e31] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Confirmar reativação</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>

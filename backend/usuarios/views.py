@@ -3,12 +3,20 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 
 from ocorrencias.models import Ocorrencia
+from regioes.models import Regiao
 
 
 @login_required(login_url="login")
 def notificacoes_view(request: HttpRequest) -> HttpResponse:
-    """Tela visual de notificações; a integração com o backend vem depois."""
-    return render(request, "usuarios/notificacoes.html")
+    """Exibe a central de alertas com os dados de referência do frontend."""
+    return render(
+        request,
+        "usuarios/notificacoes.html",
+        {
+            "tipos": Ocorrencia.Tipo.choices,
+            "regioes": Regiao.objects.order_by("nome"),
+        },
+    )
 
 
 @login_required(login_url="login")

@@ -1,21 +1,19 @@
 /*
  * Mapa do Nossa Rua. (O componente também se chama `home_mapa` por legado.)
  *
- * Contrato futuro de `ocorrencias` (a view ainda entrega uma lista vazia):
+ * `ocorrencias` vem de `configuracao_mapa()` no HTML, via `json_script`:
  * {
  *   latitude: number,
  *   longitude: number,
- *   tipo: string,
- *   data: string (ISO 8601 ou dd/mm/aaaa),
- *   status: string,
- *   bairro?: string,
- *   endereco?: string,
- *   categoria?: string,
- *   descricao?: string
+ *   tipo: string (rótulo exibido),
+ *   data: string (ISO 8601),
+ *   status: string (rótulo exibido),
+ *   bairro: string,
+ *   categoria: string (chave de Ocorrencia.Tipo),
+ *   descricao: string
  * }
  *
- * Nenhum dado é inventado: enquanto não houver backend, a lista é vazia,
- * os filtros atuam sobre o que vier do servidor e os marcadores não aparecem.
+ * Os filtros usam as chaves do modelo; os rótulos exibidos vêm do backend.
  */
 (function () {
   "use strict";
@@ -50,6 +48,9 @@
     const detalheDescricao = document.querySelector("[data-detalhe-descricao]");
     const detalheHistorico = document.querySelector("[data-detalhe-historico]");
     const detalheFechar = document.querySelector("[data-detalhe-fechar]");
+    const detalheAcompanhar = document.querySelector(
+      "[data-detalhe-acompanhar]",
+    );
     const filtros = {
       categoria: document.querySelector('[data-filtro="categoria"]'),
       status: document.querySelector('[data-filtro="status"]'),
@@ -178,22 +179,26 @@
     const ICONES = {
       buraco:
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3Z" /><path d="M12 9v5" /><circle cx="12" cy="17" r="0.8" /></svg>',
+      calcada:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 16h18M8 8v8m8-8v8" /></svg>',
       iluminacao:
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6m-5 3h4M12 2a7 7 0 0 0-4 12.7V18h8v-3.3A7 7 0 0 0 12 2Z" /></svg>',
       lixo:
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6m4-6v6" /></svg>',
-      calcada:
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 16h18M8 8v8m8-8v8" /></svg>',
+      sinalizacao:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14M7 7l-2 5h4L7 7Zm10 0-2 5h4l-2-5Z" /></svg>',
+      arvore:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-6M12 15a5 5 0 1 0-4-8 4.5 4.5 0 0 0 1 8.9M12 15a4.5 4.5 0 0 0 4-8.9 5 5 0 0 0-4 8.9Z" /></svg>',
+      esgoto:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16M8 9v6m8-6v6" /><circle cx="12" cy="12" r="2" /></svg>',
+      alagamento:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.4 6 10.5A6 6 0 0 1 6 13.5C6 9.4 12 3 12 3ZM6 19c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0" /></svg>',
+      vandalismo:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M6 19V9l6-5 6 5v10M9 19v-6h6v6" /></svg>',
+      furto:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>',
       outros:
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><circle cx="12" cy="16.5" r="0.8" /></svg>',
-    };
-
-    const ROTULOS_CATEGORIA = {
-      buraco: "Buraco",
-      iluminacao: "Iluminação",
-      lixo: "Lixo",
-      calcada: "Calçada",
-      outros: "Outros",
     };
 
     function normalizarTexto(valor) {
@@ -227,8 +232,12 @@
     }
 
     function categoriaDe(item) {
+      const chave = normalizarTexto(item.categoria);
+      if (Object.prototype.hasOwnProperty.call(ICONES, chave)) {
+        return chave;
+      }
       const texto = normalizarTexto(
-        [item.categoria, item.tipo].filter(Boolean).join(" ")
+        [item.tipo, item.categoria].filter(Boolean).join(" ")
       );
       if (/lixo|lixeira|residuo|coleta|entulho/.test(texto)) {
         return "lixo";
@@ -242,15 +251,33 @@
       if (/buraco|asfalto|via publica|remendo|cratera/.test(texto)) {
         return "buraco";
       }
+      if (/sinal|semaf/.test(texto)) {
+        return "sinalizacao";
+      }
+      if (/arvore|poda/.test(texto)) {
+        return "arvore";
+      }
+      if (/esgoto|vazamento/.test(texto)) {
+        return "esgoto";
+      }
+      if (/alagament|enchente/.test(texto)) {
+        return "alagamento";
+      }
+      if (/pichac|vandal/.test(texto)) {
+        return "vandalismo";
+      }
+      if (/furto|roubo/.test(texto)) {
+        return "furto";
+      }
       return "outros";
     }
 
     function statusDe(item) {
       const texto = normalizarTexto(item.status);
-      if (/andamento|analise|processo/.test(texto)) {
-        return "andamento";
+      if (texto === "em_andamento" || /andamento|analise|processo/.test(texto)) {
+        return "em_andamento";
       }
-      if (/resolv|conclu|finaliz|fechad/.test(texto)) {
+      if (texto === "resolvido" || /resolv|conclu|finaliz|fechad/.test(texto)) {
         return "resolvido";
       }
       return "aberto";
@@ -310,6 +337,7 @@
     }
 
     let marcadorSelecionado = null;
+    let marcadoresPorId = new Map();
 
     function limparSelecao() {
       if (marcadorSelecionado) {
@@ -328,6 +356,16 @@
       limparSelecao();
     }
 
+    /* Guardamos apenas o ID real da ocorrência selecionada para a ação de
+     * acompanhamento. */
+    function definirOcorrenciaAcompanhada(item) {
+      if (!detalheAcompanhar) {
+        return;
+      }
+      detalheAcompanhar.dataset.ocorrenciaId =
+        item && item.id != null ? String(item.id) : "";
+    }
+
     function mostrarDetalhes(item, marcador) {
       if (!detalhe) {
         return;
@@ -341,8 +379,7 @@
         }
       }
       if (detalheCategoria) {
-        detalheCategoria.textContent =
-          ROTULOS_CATEGORIA[item.categoria] || "Ocorrência";
+        detalheCategoria.textContent = item.tipo || "Ocorrência";
       }
       if (detalheTipo) {
         detalheTipo.textContent = item.tipo;
@@ -360,11 +397,12 @@
         detalheDescricao.textContent = item.descricao || "Sem descrição informada.";
       }
       mostrarHistorico(item.historico);
+      definirOcorrenciaAcompanhada(item);
       detalhe.classList.remove("hidden");
     }
 
-    /* O histórico é exibido na mesma caixa de detalhes. Sem dados do backend,
-     * mostramos apenas o estado vazio — nada é inventado. */
+    /* O histórico é exibido na mesma caixa de detalhes. Se o backend não
+     * fornecer atualizações, mostramos apenas o estado vazio — nada é inventado. */
     function mostrarHistorico(historico) {
       if (!detalheHistorico) {
         return;
@@ -453,6 +491,7 @@
       });
 
       camadaOcorrencias.clearLayers();
+      marcadoresPorId = new Map();
       filtradas.forEach(function (item) {
         const marcador = window.L.marker([item.latitude, item.longitude], {
           icon: criarIcone(item.categoria),
@@ -461,6 +500,9 @@
           mostrarDetalhes(item, marcador);
         });
         marcador.addTo(camadaOcorrencias);
+        if (item.id !== "") {
+          marcadoresPorId.set(String(item.id), { item: item, marcador: marcador });
+        }
       });
 
       esconderDetalhes();
@@ -497,6 +539,31 @@
     }
 
     atualizarOcorrencias(config.ocorrencias);
+
+    /* Links de notificações/favoritos chegam com ?ocorrencia=<id>. Abrimos o
+     * marcador quando o payload trouxer o mesmo identificador. */
+    const ocorrenciaSolicitada = new URLSearchParams(
+      window.location.search,
+    ).get("ocorrencia");
+    if (ocorrenciaSolicitada) {
+      window.NossaRua.acoesPendentes =
+        window.NossaRua.acoesPendentes || {};
+      window.NossaRua.acoesPendentes.verOcorrencia = {
+        acao: "ver-ocorrencia-no-mapa",
+        ocorrenciaId: ocorrenciaSolicitada,
+      };
+      const encontrada = marcadoresPorId.get(String(ocorrenciaSolicitada));
+      if (encontrada) {
+        mostrarDetalhes(encontrada.item, encontrada.marcador);
+        mapa.setView(
+          [encontrada.item.latitude, encontrada.item.longitude],
+          Math.max(mapa.getZoom(), 15),
+        );
+        if (status) {
+          status.textContent = "Ocorrência localizada no mapa.";
+        }
+      }
+    }
 
     if (campoBusca) {
       campoBusca.addEventListener("input", aplicarFiltros);
@@ -539,6 +606,18 @@
     }
     if (detalheFechar) {
       detalheFechar.addEventListener("click", esconderDetalhes);
+    }
+
+    if (detalheAcompanhar) {
+      detalheAcompanhar.addEventListener("click", function () {
+        const id = detalheAcompanhar.dataset.ocorrenciaId || "";
+        window.NossaRua.acoesPendentes =
+          window.NossaRua.acoesPendentes || {};
+        window.NossaRua.acoesPendentes.acompanharOcorrencia = {
+          acao: "acompanhar",
+          ocorrenciaId: id,
+        };
+      });
     }
 
     if (botaoLocalizacao) {

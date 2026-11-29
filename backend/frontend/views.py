@@ -60,7 +60,15 @@ def home_view(request: HttpRequest) -> HttpResponse:
 
 def mapa_view(request: HttpRequest) -> HttpResponse:
     """Renderiza o mapa interativo em página própria, pública para visitantes."""
-    return render(request, "usuarios/mapa.html", {"mapa_config": configuracao_mapa()})
+    return render(
+        request,
+        "usuarios/mapa.html",
+        {
+            "mapa_config": configuracao_mapa(),
+            "tipos": Ocorrencia.Tipo.choices,
+            "status": Ocorrencia.Status.choices,
+        },
+    )
 
 
 def login_view(request: HttpRequest) -> HttpResponse:

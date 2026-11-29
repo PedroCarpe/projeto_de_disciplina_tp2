@@ -1,9 +1,19 @@
 /*
- * Abas da central de alertas: só alterna o painel visível e o estado ARIA.
- * Não guarda preferências, não envia dados e não executa ações de backend.
+ * Central de alertas: navegação pelas abas, seleção visual dos filtros e
+ * ações de leitura, acompanhamento e preferências do painel do usuário.
+ *
+ * As solicitações ficam em `window.NossaRua.acoesPendentes`, documentado em
+ * docs/PONTOS_DE_INTEGRACAO.md, para serem concluídas no backend.
  */
 (function () {
   "use strict";
+
+  window.NossaRua = window.NossaRua || {};
+  window.NossaRua.acoesPendentes = window.NossaRua.acoesPendentes || {};
+
+  function registrar(chave, dados) {
+    window.NossaRua.acoesPendentes[chave] = dados;
+  }
 
   const abas = Array.from(
     document.querySelectorAll('[role="tab"][data-notificacao-aba]'),
@@ -59,4 +69,109 @@
       ativar(abas[proximo].dataset.notificacaoAba);
     });
   });
+
+  const tiposPreferencia = Array.from(
+    document.querySelectorAll("[data-preferencia-tipo]"),
+  );
+  const regioesPreferencia = Array.from(
+    document.querySelectorAll("[data-preferencia-regiao]"),
+  );
+  const todasRegioes = document.querySelector("[data-preferencia-todas-regioes]");
+
+  document.addEventListener("click", function (evento) {
+    const selecionar = evento.target.closest("[data-preferencias-tipos]");
+    if (selecionar) {
+      const marcar = selecionar.dataset.preferenciasTipos === "todos";
+      tiposPreferencia.forEach(function (campo) {
+        campo.checked = marcar;
+      });
+      return;
+    }
+
+    const marcarTodas = evento.target.closest("[data-alertas-marcar-todas]");
+    if (marcarTodas) {
+      registrar("marcarTodasLidas", { acao: "marcar-todas-lidas" });
+      return;
+    }
+
+    const marcarLida = evento.target.closest(
+      '[data-notificacao-acao="marcar-lida"]',
+    );
+    if (marcarLida) {
+      const cartao = marcarLida.closest("[data-notificacao]");
+      registrar("marcarLida", {
+        acao: "marcar-lida",
+        notificacaoId: cartao ? cartao.dataset.notificacaoId : "",
+      });
+      return;
+    }
+
+    const deixar = evento.target.closest('[data-favorito-acao="deixar"]');
+    if (deixar) {
+      const cartao = deixar.closest("[data-favorito]");
+      registrar("deixarAcompanhar", {
+        acao: "deixar-de-acompanhar",
+        favoritoId: cartao ? cartao.dataset.favoritoId : "",
+        ocorrenciaId: cartao ? cartao.dataset.ocorrenciaId : "",
+      });
+    }
+  });
+
+  if (todasRegioes) {
+    todasRegioes.addEventListener("change", function () {
+      regioesPreferencia.forEach(function (campo) {
+        campo.checked = todasRegioes.checked;
+      });
+    });
+  }
+
+  const formPreferencias = document.querySelector("[data-preferencias-form]");
+  if (formPreferencias) {
+    formPreferencias.addEventListener("submit", function (evento) {
+      evento.preventDefault();
+      registrar("salvarPreferencias", {
+        tipos: tiposPreferencia
+          .filter(function (campo) {
+            return campo.checked;
+          })
+          .map(function (campo) {
+            return campo.value;
+          }),
+        regioes: regioesPreferencia
+          .filter(function (campo) {
+            return campo.checked;
+          })
+          .map(function (campo) {
+            return campo.value;
+          }),
+        todasRegioes: Boolean(todasRegioes && todasRegioes.checked),
+        alertas: Array.from(
+          document.querySelectorAll("[data-preferencia-alerta]"),
+        )
+          .filter(function (campo) {
+            return campo.checked;
+          })
+          .map(function (campo) {
+            return campo.dataset.preferenciaAlerta;
+          }),
+      });
+    });
+  }
+
+  /* Os cartões já trazem o identificador real quando o backend o envia.
+   * O parâmetro de consulta é apenas um ponto de chegada no mapa; a abertura
+   * do marcador depende de o payload do mapa também conter o mesmo `id`. */
+  document
+    .querySelectorAll("[data-notificacao-ver], [data-favorito-ver]")
+    .forEach(function (link) {
+      const id = link.dataset.ocorrenciaId;
+      if (!id) {
+        return;
+      }
+      const separador = link.getAttribute("href").includes("?") ? "&" : "?";
+      link.setAttribute(
+        "href",
+        link.getAttribute("href") + separador + "ocorrencia=" + encodeURIComponent(id),
+      );
+    });
 })();

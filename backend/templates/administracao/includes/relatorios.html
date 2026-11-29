@@ -1,0 +1,54 @@
+<section id="painel-relatorios" data-admin-painel="relatorios" role="tabpanel" aria-labelledby="aba-relatorios" tabindex="0">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h2 class="m-0 text-lg font-extrabold tracking-[-0.02em] text-tinta">Relatórios de uso do sistema</h2>
+      <p class="mb-0 mt-1.5 max-w-xl text-[0.8125rem] leading-relaxed text-[#67756c]">
+        Indicadores gerais de participação e atividade da plataforma.
+      </p>
+    </div>
+  </div>
+
+  <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <article class="rounded-[1.25rem] border border-borda bg-[#fdfcf9] p-4">
+      <span class="block text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Ocorrências registradas</span>
+      <strong class="mt-2 block text-2xl font-extrabold text-verde-escuro">{{ relatorio.ocorrencias }}</strong>
+      <span class="mt-1 block text-[0.6875rem] text-[#879389]">Total no banco de dados</span>
+    </article>
+    <article class="rounded-[1.25rem] border border-borda bg-[#fdfcf9] p-4">
+      <span class="block text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Usuários ativos</span>
+      <strong class="mt-2 block text-2xl font-extrabold text-verde-escuro">{{ relatorio.usuarios_ativos }}</strong>
+      <span class="mt-1 block text-[0.6875rem] text-[#879389]">Contas habilitadas na plataforma</span>
+    </article>
+    <article class="rounded-[1.25rem] border border-borda bg-[#fdfcf9] p-4">
+      <span class="block text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Usuários cadastrados</span>
+      <strong data-admin-relatorio-cadastrados class="mt-2 block text-2xl font-extrabold text-verde-escuro">{{ usuarios|length }}</strong>
+      <span class="mt-1 block text-[0.6875rem] text-[#879389]">Contas exibidas no painel</span>
+    </article>
+  </div>
+
+  <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div class="flex flex-col gap-2">
+      <label for="relatorio-inicio" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">De</label>
+      <input id="relatorio-inicio" type="date" data-admin-relatorio-inicio class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" />
+    </div>
+    <div class="flex flex-col gap-2">
+      <label for="relatorio-fim" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Até</label>
+      <input id="relatorio-fim" type="date" data-admin-relatorio-fim class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" />
+    </div>
+  </div>
+
+  <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <article class="rounded-[1.25rem] border border-borda bg-white p-4">
+      <h3 class="m-0 text-[0.875rem] font-extrabold text-tinta">Ocorrências por tipo</h3>
+      <div data-admin-relatorio-tipos class="mt-3 flex flex-col gap-2"></div>
+    </article>
+    <article class="rounded-[1.25rem] border border-borda bg-white p-4">
+      <h3 class="m-0 text-[0.875rem] font-extrabold text-tinta">Ocorrências por status</h3>
+      <div data-admin-relatorio-status class="mt-3 flex flex-col gap-2"></div>
+    </article>
+  </div>
+
+  <p class="mb-0 mt-6 rounded-xl border border-borda bg-[#fdfcf9] px-4 py-3 text-[0.75rem] leading-relaxed text-[#67756c]">
+    Os indicadores refletem os dados cadastrados até o momento do carregamento desta página. As distribuições usam as 50 ocorrências mais recentes carregadas no painel.
+  </p>
+</section>

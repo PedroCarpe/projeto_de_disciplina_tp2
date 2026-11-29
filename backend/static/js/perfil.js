@@ -106,6 +106,8 @@
     return alvo >= limite;
   }
 
+  /* Os tipos vêm do cadastro e já estão no template. Aqui apenas incluímos
+   * rótulos vindos do backend que ainda não estejam na lista. */
   function popularTipos() {
     const seletor = referencias.filtros.find(function (campo) {
       return campo.dataset.perfilFiltro === "tipo";
@@ -113,6 +115,11 @@
     if (!seletor) {
       return;
     }
+    const rotulosTemplate = Array.from(seletor.options)
+      .slice(1)
+      .map(function (opcao) {
+        return opcao.value;
+      });
     while (seletor.options.length > 1) {
       seletor.remove(1);
     }
@@ -125,7 +132,12 @@
     ).sort(function (a, b) {
       return a.localeCompare(b, "pt-BR");
     });
-    tipos.forEach(function (tipo) {
+    const todos = Array.from(new Set(tipos.concat(rotulosTemplate))).sort(
+      function (a, b) {
+        return a.localeCompare(b, "pt-BR");
+      },
+    );
+    todos.forEach(function (tipo) {
       seletor.add(new Option(tipo, tipo));
     });
   }

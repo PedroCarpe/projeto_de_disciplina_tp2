@@ -10,14 +10,51 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+# ruff: noqa: I001
 from pathlib import Path
 import os
+import sys
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 GDAL_LIBRARY_PATH = os.getenv("GDAL_LIBRARY_PATH")
+GEOS_LIBRARY_PATH = os.getenv("GEOS_LIBRARY_PATH")
 
+# Configuração automática das bibliotecas geoespaciais no Windows
+if sys.platform == "win32":
+    caminhos = [
+        os.environ.get("OSGEO4W_ROOT"),
+        Path(os.environ["LOCALAPPDATA"]) / "Programs" / "OSGeo4W",
+        Path("C:/OSGeo4W"),
+        Path("C:/OSGeo4W64"),
+        Path("C:/Program Files/OSGeo4W"),
+    ]
+
+    for caminho in caminhos:
+        if not caminho:
+            continue
+
+        osgeo = Path(caminho)
+        pasta_bin = osgeo / "bin"
+
+        if not pasta_bin.is_dir():
+            continue
+
+        dlls = sorted(pasta_bin.glob("gdal[0-9]*.dll"), reverse=True)
+
+        if not dlls:
+            continue
+
+        osgeo_dll_dir = os.add_dll_directory(str(pasta_bin))
+
+        GDAL_LIBRARY_PATH = GDAL_LIBRARY_PATH or str(dlls[0])
+        GEOS_LIBRARY_PATH = GEOS_LIBRARY_PATH or str(pasta_bin / "geos_c.dll")
+
+        os.environ.setdefault("GDAL_DATA", str(osgeo / "share" / "gdal"))
+        os.environ.setdefault("PROJ_DATA", str(osgeo / "share" / "proj"))
+
+        break
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/

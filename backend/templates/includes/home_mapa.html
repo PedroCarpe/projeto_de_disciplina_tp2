@@ -30,10 +30,9 @@
             <span class="relative block">
               <select data-filtro="categoria" class="h-11 w-full appearance-none rounded-xl border border-[#e8e5dc] bg-white px-3.5 pr-9 text-[0.8125rem] font-semibold text-tinta shadow-[0_1px_2px_rgba(38,50,59,0.03)] transition focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70">
                 <option value="todas">Todos os tipos</option>
-                <option value="buraco">Buracos</option>
-                <option value="iluminacao">Iluminação</option>
-                <option value="lixo">Lixo</option>
-                <option value="calcada">Calçadas</option>
+                {% for valor, rotulo in tipos %}
+                  <option value="{{ valor }}">{{ rotulo }}</option>
+                {% endfor %}
               </select>
               <svg class="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#879389]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m6 9 6 6 6-6" />
@@ -61,9 +60,9 @@
             <span class="relative block">
               <select data-filtro="status" class="h-11 w-full appearance-none rounded-xl border border-[#e8e5dc] bg-white px-3.5 pr-9 text-[0.8125rem] font-semibold text-tinta shadow-[0_1px_2px_rgba(38,50,59,0.03)] transition focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70">
                 <option value="todos">Todos os status</option>
-                <option value="aberto">Aberto</option>
-                <option value="andamento">Em andamento</option>
-                <option value="resolvido">Resolvido</option>
+                {% for valor, rotulo in status %}
+                  <option value="{{ valor }}">{{ rotulo }}</option>
+                {% endfor %}
               </select>
               <svg class="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#879389]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m6 9 6 6 6-6" />
@@ -135,7 +134,7 @@
             id="home-mapa-canvas"
             class="home-mapa__area relative h-[26rem] w-full overflow-hidden rounded-[1.25rem] border border-[#e8e5dc] bg-[#f1ece2] shadow-[0_10px_28px_rgba(38,50,59,0.06)] lg:h-[520px] xl:h-[550px]"
             data-mapa-canvas
-            role="application"
+            role="region"
             aria-label="Mapa interativo de ocorrências. Use os controles de zoom para navegar."
           >
             <div
@@ -188,6 +187,24 @@
             <p data-detalhe-descricao class="mb-0 mt-3 text-[0.75rem] leading-relaxed text-[#67756c]"></p>
 
             <div class="mt-4 border-t border-[#edf0eb] pt-4">
+              <button
+                type="button"
+                data-detalhe-acompanhar
+                data-ocorrencia-id=""
+                aria-pressed="false"
+                class="inline-flex min-h-[2.5rem] w-full items-center justify-center gap-2 rounded-xl border border-verde bg-white px-3 text-[0.75rem] font-extrabold text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde"
+              >
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" />
+                </svg>
+                <span data-detalhe-acompanhar-texto>Acompanhar ocorrência</span>
+              </button>
+              <p data-detalhe-acompanhar-aviso class="mb-0 mt-2 text-[0.6875rem] leading-relaxed text-[#879389]" role="status" aria-live="polite">
+                Ative o acompanhamento para receber atualizações desta ocorrência.
+              </p>
+            </div>
+
+            <div class="mt-4 border-t border-[#edf0eb] pt-4">
               <h4 class="m-0 text-[0.75rem] font-extrabold text-verde-escuro">Histórico de atualizações</h4>
               <div data-detalhe-historico class="mt-2 flex flex-col gap-2"></div>
             </div>
@@ -198,10 +215,12 @@
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span class="text-[0.625rem] font-extrabold uppercase tracking-[0.12em] text-[#9aa49e]">Legenda</span>
             <ul class="m-0 flex flex-wrap gap-x-4 gap-y-2 p-0 text-[0.6875rem] font-semibold text-[#67756c]">
-              <li class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-verde"></span>Buracos</li>
-              <li class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#3d8068]"></span>Iluminação</li>
-              <li class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#6f9a8b]"></span>Lixo</li>
-              <li class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#8aa99c]"></span>Calçadas</li>
+              {% for valor, rotulo in tipos %}
+                <li class="flex items-center gap-1.5">
+                  <span class="h-2.5 w-2.5 rounded-full {% cycle 'bg-verde' 'bg-[#3d8068]' 'bg-[#6f9a8b]' 'bg-[#8aa99c]' 'bg-[#527d6b]' 'bg-[#7fa694]' 'bg-[#a6c0b4]' 'bg-[#365f4c]' 'bg-[#647f73]' 'bg-[#93ae9f]' 'bg-[#c1d2c9]' %}"></span>
+                  {{ rotulo }}
+                </li>
+              {% endfor %}
             </ul>
           </div>
           <p data-mapa-status class="m-0 text-[0.6875rem] text-[#9aa49e]" aria-live="polite"></p>

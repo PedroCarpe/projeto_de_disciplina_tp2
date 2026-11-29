@@ -268,20 +268,44 @@ class MapaViewTests(TestCase):
             "data-mapa-detalhe",
             "Histórico de atualizações",
             "data-detalhe-historico",
+            "data-detalhe-acompanhar",
+            "Acompanhar ocorrência",
+            "Ative o acompanhamento para receber atualizações desta ocorrência.",
         ):
             self.assertIn(texto, conteudo)
+
+    def test_mapa_filtros_usam_choices_do_modelo(self) -> None:
+        from ocorrencias.models import Ocorrencia
+
+        conteudo = self.client.get(reverse("mapa")).content.decode()
+
+        for valor, rotulo in Ocorrencia.Tipo.choices:
+            with self.subTest(tipo=valor):
+                self.assertIn(f'<option value="{valor}">{rotulo}</option>', conteudo)
+        for valor, rotulo in Ocorrencia.Status.choices:
+            with self.subTest(status=valor):
+                self.assertIn(f'<option value="{valor}">{rotulo}</option>', conteudo)
+        self.assertIn('<option value="todas">Todos os tipos</option>', conteudo)
+        self.assertNotIn('<option value="andamento">', conteudo)
 
     def test_mapa_tem_uma_unica_caixa_de_detalhes(self) -> None:
         conteudo = self.client.get(reverse("mapa")).content.decode()
 
-        self.assertNotIn("Acompanhar", conteudo)
-        self.assertNotIn("data-detalhe-acompanhar", conteudo)
+        self.assertEqual(conteudo.count('data-mapa-detalhe'), 1)
+        self.assertIn('aria-pressed="false"', conteudo)
         self.assertNotIn("data-mapa-ver-detalhes", conteudo)
         self.assertNotIn("Ver detalhes", conteudo)
         self.assertNotIn("data-perfil-modal", conteudo)
         self.assertNotIn("js/perfil.js", conteudo)
         self.assertNotIn("Página de detalhes ainda será integrada.", conteudo)
         self.assertNotIn("Recurso de acompanhamento ainda será integrado.", conteudo)
+        self.assertNotIn('disabled aria-disabled="true"', conteudo)
+        self.assertRegex(conteudo, r'data-detalhe-acompanhar[^>]*aria-pressed="false"')
+        self.assertIn("role=\"status\" aria-live=\"polite\"", conteudo)
+        self.assertIn(
+            "Ative o acompanhamento para receber atualizações desta ocorrência.",
+            conteudo,
+        )
 
     def test_mapa_carrega_leaflet_uma_unica_vez(self) -> None:
         conteudo = self.client.get(reverse("mapa")).content.decode()
@@ -401,6 +425,27 @@ class HomeMapaJsTests(SimpleTestCase):
         self.assertIn("calcada", self.js)
         self.assertIn("lixo", self.js)
 
+    def test_mapa_reconhece_todas_as_chaves_do_modelo(self) -> None:
+        for chave in (
+            "buraco",
+            "calcada",
+            "iluminacao",
+            "lixo",
+            "sinalizacao",
+            "arvore",
+            "esgoto",
+            "alagamento",
+            "vandalismo",
+            "furto",
+            "outros",
+        ):
+            with self.subTest(categoria=chave):
+                self.assertIn(f"{chave}:", self.js)
+        for chave in ("aberto", "em_andamento", "resolvido"):
+            with self.subTest(status=chave):
+                self.assertIn(f'"{chave}"', self.js)
+        self.assertNotIn('"andamento"', self.js)
+
     def test_script_tem_guarda_contra_inicializacao_dupla(self) -> None:
         self.assertIn("NossaRua", self.js)
         self.assertIn("mapaHome", self.js)
@@ -411,6 +456,29 @@ class HomeMapaJsTests(SimpleTestCase):
         self.assertIn("mostrarHistorico", self.js)
         self.assertNotIn("perfil.abrirDetalhes", self.js)
         self.assertNotIn("data-mapa-ver-detalhes", self.js)
+
+    def test_acompanhamento_registra_solicitacao(self) -> None:
+        for trecho in (
+            "data-detalhe-acompanhar",
+            "definirOcorrenciaAcompanhada",
+            "dataset.ocorrenciaId",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+
+        for trecho in (
+            "acompanhadas",
+            "chaveAcompanhamento",
+            "sincronizarAcompanhamento",
+            "Acompanhando ocorrência",
+            "apenas nesta sessão",
+            "fetch(",
+            "XMLHttpRequest",
+            "localStorage",
+            "sessionStorage",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertNotIn(trecho, self.js)
 
     def test_tiles_respeitam_politica_do_osm_e_tem_fallback_tecnico(self) -> None:
         self.assertIn('"https://tile.openstreetmap.org/{z}/{x}/{y}.png"', self.js)
@@ -431,6 +499,35 @@ class HomeMapaJsTests(SimpleTestCase):
         self.assertIn("falhasDeTile", self.js)
         self.assertIn("O mapa foi ajustado para continuar funcionando.", self.js)
         self.assertNotIn("provedor alternativo", self.js)
+
+    def test_acompanhamento_registra_intencao(self) -> None:
+        for trecho in (
+            "detalheAcompanhar.addEventListener",
+            "acompanharOcorrencia",
+            "acao: \"acompanhar\"",
+            "acoesPendentes",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+
+        self.assertNotIn('"acompanhando"', self.js)
+        self.assertNotIn("aria-pressed\", \"true", self.js)
+
+    def test_link_com_id_abre_a_ocorrencia(self) -> None:
+        for trecho in (
+            "URLSearchParams",
+            'get("ocorrencia")',
+            "verOcorrencia",
+            "marcadoresPorId",
+            "Ocorrência localizada no mapa",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+
+    def test_categoria_do_detalhe_usa_rotulo_do_backend(self) -> None:
+        self.assertIn("detalheCategoria.textContent = item.tipo", self.js)
+        self.assertNotIn("ROTULOS_CATEGORIA", self.js)
+        self.assertNotIn('"Árvore"', self.js)
 
 
 class TailwindFrontendTests(TestCase):

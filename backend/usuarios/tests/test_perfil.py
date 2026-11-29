@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -87,6 +88,22 @@ class EstruturaPerfilTests(TestCase):
                     self.resposta, f"usuarios/includes/{include}.html"
                 )
 
+    def test_filtro_de_tipo_lista_todos_os_tipos_do_cadastro(self) -> None:
+        from ocorrencias.models import Ocorrencia
+
+        opcoes = re.search(
+            r'<select id="perfil-tipo".*?</select>', self.html, re.DOTALL
+        )
+        self.assertIsNotNone(opcoes)
+        conteudo = opcoes.group(0)
+
+        self.assertIn('<option value="todos">Todos os tipos</option>', conteudo)
+        for valor, rotulo in Ocorrencia.Tipo.choices:
+            with self.subTest(tipo=valor):
+                self.assertIn(f'<option value="{rotulo}">{rotulo}</option>', conteudo)
+        self.assertIn('<option value="Árvore (poda ou queda)">', conteudo)
+        self.assertEqual(conteudo.count("<option "), len(Ocorrencia.Tipo.choices) + 1)
+
     def test_resumo_tem_quatro_indicadores(self) -> None:
         for chave, rotulo in (
             ("total", "Total de ocorrências"),
@@ -110,7 +127,7 @@ class EstruturaPerfilTests(TestCase):
             with self.subTest(seletor=seletor):
                 self.assertIn(seletor, self.html)
 
-    def test_estados_vazios_estao_preparados_e_ocultos(self) -> None:
+    def test_estados_vazios_estao_disponiveis_e_ocultos(self) -> None:
         for estado in ("geral", "filtros"):
             with self.subTest(estado=estado):
                 self.assertRegex(
@@ -126,13 +143,17 @@ class EstruturaPerfilTests(TestCase):
 
     def test_configuracoes_tem_um_unico_atalho(self) -> None:
         self.assertContains(self.resposta, "Configurações da conta")
-        self.assertContains(self.resposta, "Abrir configurações")
+        self.assertContains(self.resposta, "Abrir notificações")
         self.assertNotContains(self.resposta, "Editar perfil")
         self.assertNotContains(self.resposta, "Ocorrências favoritas")
         self.assertNotContains(self.resposta, "Preferências de notificações")
         self.assertNotContains(self.resposta, "Sair da conta")
         self.assertEqual(self.html.count(f'href="{reverse("notificacoes")}"'), 1)
         self.assertEqual(self.html.count(f'action="{reverse("logout")}"'), 1)
+
+    def test_modal_de_detalhes_tem_semantica_de_dialogo(self) -> None:
+        self.assertContains(self.resposta, 'role="dialog"')
+        self.assertContains(self.resposta, 'aria-modal="true"')
 
     def test_pagina_nao_expõe_detalhes_de_desenvolvimento(self) -> None:
         for trecho in (
@@ -241,8 +262,6 @@ class PerfilJsTests(SimpleTestCase):
 
     def test_dialogo_e_teclado_sao_acessiveis(self) -> None:
         for trecho in (
-            'role="dialog"',
-            'aria-modal="true"',
             'addEventListener("keydown"',
             '"Escape"',
             '"Tab"',

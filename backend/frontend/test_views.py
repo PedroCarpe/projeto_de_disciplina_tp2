@@ -326,7 +326,7 @@ class MapaViewTests(TestCase):
         self.assertContains(resposta, f'href="{reverse("inicio")}"')
 
 
-class HomeCssTests(SimpleTestCase):
+class HomeCssTests(TestCase):
     caminho_css = Path(__file__).resolve().parents[1] / "static" / "css" / "app.css"
 
     @classmethod

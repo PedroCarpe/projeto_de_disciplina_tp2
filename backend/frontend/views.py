@@ -15,9 +15,27 @@ from regioes.models import Regiao
 
 MAPA_PADRAO_FALLBACK = {"lat": -23.5505, "lng": -46.6333, "zoom": 13}
 
+def ocorrencias_do_mapa() -> list[dict]:
+    """Lista as ocorrências com localização no formato do home_mapa.js."""
+    # shortcut: envia todas as ocorrências; limitar à área visível se o volume crescer.
+    consulta = Ocorrencia.objects.filter(localizacao__isnull=False).select_related(
+        "regiao"
+    )
+    return [
+        {
+            "latitude": ocorrencia.localizacao.y,
+            "longitude": ocorrencia.localizacao.x,
+            "tipo": ocorrencia.get_tipo_display(),
+            "categoria": ocorrencia.tipo,
+            "data": ocorrencia.criada_em.isoformat(),
+            "bairro": ocorrencia.regiao.nome if ocorrencia.regiao else "",
+            "descricao": ocorrencia.descricao,
+        }
+        for ocorrencia in consulta
+    ]
 
 def configuracao_mapa() -> dict:
-    """Devolve a configuração pública do mapa, sem dados de ocorrências."""
+    """Devolve a configuração pública do mapa com as ocorrências registradas."""
     padrao = getattr(settings, "MAPA_PADRAO", None) or MAPA_PADRAO_FALLBACK
     return {
         "centro": {
@@ -27,7 +45,7 @@ def configuracao_mapa() -> dict:
         "zoom": int(padrao.get("zoom", MAPA_PADRAO_FALLBACK["zoom"])),
         "minZoom": 4,
         "maxZoom": 19,
-        "ocorrencias": [],
+        "ocorrencias": ocorrencias_do_mapa(),
     }
 
 

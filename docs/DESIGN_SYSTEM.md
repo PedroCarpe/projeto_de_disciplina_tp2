@@ -60,7 +60,7 @@ Composição: quadrado verde arredondado com pin branco, centro verde e ponto p�
 | Cartões da Home | `.home-cartoes`, `.home-cartao`, `.feature-icon`, `.feature-copy`, `.feature-title`, `.feature-description`, `.feature-arrow` |
 | Ilustração da Home | `.urban-art`, `.street-map`, `.art-note`, `.note-icon`, `.note-dot`, `.art-caption` (`includes/arte_urbana.html`) |
 | Página do mapa | `.pagina-mapa`, `.site-shell`, `.home-mapa`, `.home-mapa__area` (`.leaflet-container`), `.home-mapa__vazio`, `.marcador-ocorrencia`, `.marcador-ocorrencia__pino`, `.marcador-ocorrencia__icone`, `.marcador-ocorrencia--buraco/--iluminacao/--lixo/--calcada/--outros` |
-| Exploração | `[data-mapa-busca]`, `[data-mapa-filtros-toggle]`, `[data-mapa-filtros]`, `[data-filtro="categoria/periodo/status"]`, `[data-mapa-limpar]`, `[data-mapa-aplicar]`, `[data-mapa-contador]`, `[data-mapa-detalhe]`, `[data-detalhe-categoria/tipo/local/data/status/descricao]`, `[data-detalhe-fechar]`, `[data-detalhe-acompanhar]`, `[data-mapa-localizacao]` |
+| Exploração | `[data-mapa-busca]`, `[data-mapa-filtros-toggle]`, `[data-mapa-filtros]`, `[data-filtro="categoria/periodo/status"]`, `[data-mapa-limpar]`, `[data-mapa-aplicar]`, `[data-mapa-contador]`, `[data-mapa-detalhe]`, `[data-detalhe-categoria/tipo/local/data/status/descricao]`, `[data-detalhe-fechar]`, `[data-detalhe-historico]`, `[data-mapa-localizacao]` |
 | Leaflet (temas) | `.leaflet-bar`, `.leaflet-control-attribution`, `.leaflet-control-zoom-in`, `.leaflet-control-zoom-out` — os alvos de toque são sobrescritos em `.home-mapa__area.leaflet-container .leaflet-bar a` para 44 px |
 
 ## Regras

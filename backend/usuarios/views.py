@@ -7,3 +7,9 @@ from django.shortcuts import render
 def notificacoes_view(request: HttpRequest) -> HttpResponse:
     """Tela visual de notificações; a integração com o backend vem depois."""
     return render(request, "usuarios/notificacoes.html")
+
+
+@login_required(login_url="login")
+def perfil_view(request: HttpRequest) -> HttpResponse:
+    """Renderiza a tela visual de perfil; os dados de demonstração ficam no JS."""
+    return render(request, "usuarios/perfil.html")

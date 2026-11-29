@@ -13,6 +13,16 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+# Configuração das bibliotecas geoespaciais no Windows
+if os.name == "nt" and os.getenv("OSGEO4W_ROOT"):
+    OSGEO4W_ROOT = Path(os.environ["OSGEO4W_ROOT"])
+
+    _osgeo_dll = os.add_dll_directory(
+        str(OSGEO4W_ROOT / "bin")
+    )
+
+    GDAL_LIBRARY_PATH = os.getenv("GDAL_LIBRARY_PATH")
+    GEOS_LIBRARY_PATH = os.getenv("GEOS_LIBRARY_PATH")
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 

@@ -10,6 +10,13 @@
     {% if user.is_authenticated %}
       <div class="flex flex-wrap items-center justify-end gap-2">
         <span class="home__saudacao hidden text-xs font-extrabold text-verde-escuro sm:inline">{{ saudacao }}</span>
+        <a href="{% url 'perfil' %}" class="home__link inline-flex items-center gap-2">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.2" />
+            <path d="M5.5 19a6.5 6.5 0 0 1 13 0" />
+          </svg>
+          Perfil
+        </a>
         {% if user.is_staff %}
           <a href="{% url 'administracao:painel' %}" class="botao botao--secundario home__botao-pequeno inline-flex items-center gap-2 rounded-lg border-salvia bg-salvia/40 px-4 py-2 text-xs font-bold text-verde-escuro hover:bg-salvia">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

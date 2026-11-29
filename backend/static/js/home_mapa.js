@@ -48,6 +48,7 @@
     const detalheData = document.querySelector("[data-detalhe-data]");
     const detalheStatus = document.querySelector("[data-detalhe-status]");
     const detalheDescricao = document.querySelector("[data-detalhe-descricao]");
+    const detalheHistorico = document.querySelector("[data-detalhe-historico]");
     const detalheFechar = document.querySelector("[data-detalhe-fechar]");
     const filtros = {
       categoria: document.querySelector('[data-filtro="categoria"]'),
@@ -276,6 +277,7 @@
         return null;
       }
       return {
+        id: item.id != null ? item.id : "",
         latitude: latitudeItem,
         longitude: longitudeItem,
         tipo: String(item.tipo || "Ocorrência"),
@@ -284,6 +286,7 @@
         bairro: String(item.bairro || ""),
         endereco: String(item.endereco || item.logradouro || item.local || ""),
         descricao: String(item.descricao || ""),
+        historico: Array.isArray(item.historico) ? item.historico : [],
         categoria: categoriaDe(item),
         statusChave: statusDe(item),
         dataObj: parsearData(item.data),
@@ -356,7 +359,51 @@
       if (detalheDescricao) {
         detalheDescricao.textContent = item.descricao || "Sem descrição informada.";
       }
+      mostrarHistorico(item.historico);
       detalhe.classList.remove("hidden");
+    }
+
+    /* O histórico é exibido na mesma caixa de detalhes. Sem dados do backend,
+     * mostramos apenas o estado vazio — nada é inventado. */
+    function mostrarHistorico(historico) {
+      if (!detalheHistorico) {
+        return;
+      }
+      detalheHistorico.innerHTML = "";
+      const itens = Array.isArray(historico) ? historico : [];
+      if (!itens.length) {
+        const vazio = document.createElement("p");
+        vazio.className = "mb-0 text-[0.75rem] leading-relaxed text-[#879389]";
+        vazio.textContent = "Nenhuma atualização registrada.";
+        detalheHistorico.appendChild(vazio);
+        return;
+      }
+      const lista = document.createElement("ol");
+      lista.className = "m-0 flex list-none flex-col gap-2 p-0";
+      itens.forEach(function (registro) {
+        const linha = document.createElement("li");
+        linha.className = "rounded-xl border border-[#edf0eb] bg-[#fdfcf9] p-3";
+        const cabecalho = document.createElement("div");
+        cabecalho.className = "flex flex-wrap items-center gap-2";
+        const etiqueta = document.createElement("span");
+        etiqueta.className = "inline-flex items-center rounded-full bg-salvia/70 px-2.5 py-1 text-[0.625rem] font-extrabold text-verde-escuro";
+        etiqueta.textContent = String(registro.status || "Atualização");
+        const data = document.createElement("time");
+        data.className = "text-[0.6875rem] font-bold text-tinta";
+        data.dateTime = String(registro.data || "");
+        data.textContent = registro.data ? formatarData(registro.data) : "";
+        cabecalho.appendChild(etiqueta);
+        cabecalho.appendChild(data);
+        linha.appendChild(cabecalho);
+        if (registro.nota) {
+          const nota = document.createElement("p");
+          nota.className = "mb-0 mt-1 text-[0.75rem] leading-relaxed text-[#67756c]";
+          nota.textContent = String(registro.nota);
+          linha.appendChild(nota);
+        }
+        lista.appendChild(linha);
+      });
+      detalheHistorico.appendChild(lista);
     }
 
     let ocorrencias = [];

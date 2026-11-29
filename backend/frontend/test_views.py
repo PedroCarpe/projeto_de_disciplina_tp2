@@ -265,17 +265,21 @@ class MapaViewTests(TestCase):
             "Tipo de ocorrência",
             "Aplicar filtros",
             "Minha localização",
-            "Acompanhar",
             "data-mapa-detalhe",
-            "Ver detalhes",
+            "Histórico de atualizações",
+            "data-detalhe-historico",
         ):
             self.assertIn(texto, conteudo)
 
-    def test_acoes_indisponiveis_do_mapa_nao_citam_integracao(self) -> None:
+    def test_mapa_tem_uma_unica_caixa_de_detalhes(self) -> None:
         conteudo = self.client.get(reverse("mapa")).content.decode()
 
-        self.assertIn("Ver detalhes", conteudo)
-        self.assertIn("Acompanhar", conteudo)
+        self.assertNotIn("Acompanhar", conteudo)
+        self.assertNotIn("data-detalhe-acompanhar", conteudo)
+        self.assertNotIn("data-mapa-ver-detalhes", conteudo)
+        self.assertNotIn("Ver detalhes", conteudo)
+        self.assertNotIn("data-perfil-modal", conteudo)
+        self.assertNotIn("js/perfil.js", conteudo)
         self.assertNotIn("Página de detalhes ainda será integrada.", conteudo)
         self.assertNotIn("Recurso de acompanhamento ainda será integrado.", conteudo)
 
@@ -400,6 +404,13 @@ class HomeMapaJsTests(SimpleTestCase):
     def test_script_tem_guarda_contra_inicializacao_dupla(self) -> None:
         self.assertIn("NossaRua", self.js)
         self.assertIn("mapaHome", self.js)
+
+    def test_detalhes_e_historico_ficam_na_mesma_caixa(self) -> None:
+        self.assertIn("data-detalhe-historico", self.js)
+        self.assertIn("Nenhuma atualização registrada.", self.js)
+        self.assertIn("mostrarHistorico", self.js)
+        self.assertNotIn("perfil.abrirDetalhes", self.js)
+        self.assertNotIn("data-mapa-ver-detalhes", self.js)
 
     def test_tiles_respeitam_politica_do_osm_e_tem_fallback_tecnico(self) -> None:
         self.assertIn('"https://tile.openstreetmap.org/{z}/{x}/{y}.png"', self.js)

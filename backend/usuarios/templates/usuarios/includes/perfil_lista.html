@@ -1,0 +1,34 @@
+<section class="mt-5" aria-live="polite">
+  <div data-perfil-lista class="grid grid-cols-1 gap-4 lg:grid-cols-2"></div>
+
+  <div data-perfil-vazio="geral" hidden class="rounded-cartao border border-dashed border-borda bg-white px-5 py-10 text-center">
+    <span class="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-salvia/70 text-verde">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 10c0 4.6-7 11-7 11S5 14.6 5 10a7 7 0 1 1 14 0Z" />
+        <circle cx="12" cy="10" r="2.2" />
+      </svg>
+    </span>
+    <strong class="block text-sm font-extrabold text-verde-escuro">Você ainda não registrou ocorrências</strong>
+    <p class="mb-0 mt-1 text-[0.75rem] leading-relaxed text-[#67756c]">Quando registrar um problema, ele aparecerá aqui para acompanhamento.</p>
+    <a href="{% url 'registrar_ocorrencia' %}" class="botao botao--primario home__botao-pequeno mt-4 inline-flex w-auto items-center gap-2">
+      Registrar ocorrência
+      <svg class="botao__seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12h15m-5-5 5 5 5 5" />
+      </svg>
+    </a>
+  </div>
+
+  <div data-perfil-vazio="filtros" hidden class="rounded-cartao border border-dashed border-borda bg-white px-5 py-10 text-center">
+    <span class="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-salvia/70 text-verde">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+    </span>
+    <strong class="block text-sm font-extrabold text-verde-escuro">Nenhum resultado encontrado</strong>
+    <p class="mb-0 mt-1 text-[0.75rem] leading-relaxed text-[#67756c]">Tente ajustar os filtros ou limpe a busca para ver todas as ocorrências.</p>
+    <button type="button" data-perfil-limpar class="botao botao--secundario home__botao-pequeno mt-4 inline-flex w-auto items-center gap-2">
+      Limpar filtros
+    </button>
+  </div>
+</section>

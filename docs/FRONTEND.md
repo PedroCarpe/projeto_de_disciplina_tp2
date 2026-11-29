@@ -65,7 +65,7 @@ Regras:
 |---|---|---|
 | Registrar ocorrência | GPS | Tipo escolhido de uma lista definida pelo admin |
 | Mapa de ocorrências | Leaflet | Marcadores com tipo e data |
-| Detalhe da ocorrência | — | Botão "acompanhar" |
+| Detalhe da ocorrência | — | Cartão único abaixo do mapa no celular, sem modal e sem acompanhar |
 | Estatísticas | Chart.js | Por região e evolução no tempo |
 | Minhas notificações | — | Lista dentro do site, com contador no menu |
 | Alertas por área/tipo | Leaflet (opcional) | Escolher área e tipos de ocorrência |
@@ -138,9 +138,11 @@ A sidebar traz “Filtros”, “Limpar filtros”, os seletores “Tipo de ocor
 bairro ou endereço...” e o botão “Minha localização”. O canvas tem 520 px no desktop a partir de
 `lg` e 550 px em telas grandes (`xl`), com cantos de 20 px; no celular mede 416 px. Marcadores
 `L.divIcon` usam ícones verdes por categoria (buracos, iluminação, lixo e calçadas) e, ao selecionar
-um marcador real, abre-se um cartão à direita no desktop ou inferior no celular com categoria,
-título, local, data, status, descrição e os botões desabilitados “Ver detalhes” e “Acompanhar”.
-A legenda das categorias fica abaixo do mapa. Não há gráficos nem estatísticas nesta página.
+um marcador real, abre-se **uma única caixa** com categoria, título, local, data, status,
+descrição e histórico de atualizações. No desktop ela flutua à direita do canvas; no celular fica
+**abaixo do mapa, no fluxo da página**, para que a rolagem da página mostre todo o conteúdo sem
+arrastar o mapa. Não há botão “Ver detalhes”, não há segundo modal e não há ação de acompanhar. A
+legenda das categorias fica abaixo dessa caixa. Não há gráficos nem estatísticas nesta página.
 
 `mapa.html` carrega
 Leaflet `1.9.4` via unpkg com SRI uma única vez (`{% block extra_head %}` /
@@ -271,3 +273,31 @@ script e testes) e a suíte original do frontend foram preservadas. Na resoluç�
 visitante e 1 para autenticado, e `HomeAlertasTests` e `HomeVinculoAdministracaoTests` foram
 incorporadas. O link do login voltou a ser removido conforme esta feature. Com a tela de
 estatísticas já implementada, o cartão da home passou a redirecionar para `/estatisticas/`.
+
+## 13. Perfil do usuário (`/perfil/`) — apenas frontend
+
+A rota `perfil` e `perfil_view` em `usuarios/views.py` apenas renderizam
+`usuarios/perfil.html`; a view não consulta modelos, não grava dados e não altera autenticação.
+O acesso reutiliza o mesmo `@login_required(login_url="login")` das notificações. A home
+autenticada ganhou um link **Perfil** para tornar a tela alcançável pela navegação existente.
+
+A página apresenta cabeçalho com avatar de iniciais, nome, e-mail e data de ingresso do
+próprio `request.user`; quatro indicadores (total, pendentes, em andamento e resolvidas);
+busca, filtros de status/tipo/período e ordenação por data; cartões de ocorrência com ícone,
+descrição, registro, localização, status e última atualização; e um diálogo de detalhes com
+descrição completa e linha do tempo. Os estados vazios (sem ocorrências e sem resultados) já
+existem no HTML e são alternados pelo JavaScript.
+
+`static/js/perfil.js` concentra os dados de demonstração em `DADOS_FICTICIOS` e faz apenas
+filtragem, ordenação, renderização e abertura/fechamento acessível do diálogo (foco, `Escape`
+e `Tab`). Não há `fetch`, `POST`, `localStorage` nem persistência. Para integração futura,
+basta substituir a constante ou chamar `window.NossaRua.perfil.atualizarOcorrencias(lista)`
+com o contrato de ocorrência já documentado no cabeçalho do script.
+
+Os testes em `usuarios/tests/test_perfil.py` cobrem acesso, includes, indicadores, filtros,
+estados vazios, links de configuração e a natureza apenas visual do JavaScript.
+
+**Pendências de integração:** o fim da página traz um único atalho, **Abrir configurações**,
+que reaproveita `/notificacoes/` enquanto não existe uma rota própria de configurações; editar
+perfil permanece desabilitado no cabeçalho; os indicadores, a lista e o histórico ainda são
+fictícios e devem vir do backend quando a listagem por usuário for integrada.

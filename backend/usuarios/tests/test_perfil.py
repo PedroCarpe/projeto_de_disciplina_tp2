@@ -1,0 +1,203 @@
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from django.contrib.auth.models import User
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
+
+URL_PERFIL = reverse("perfil")
+
+
+class AcessoPerfilTests(TestCase):
+    def test_visitante_e_encaminhado_para_login_com_next(self) -> None:
+        resposta = self.client.get(URL_PERFIL)
+
+        self.assertEqual(resposta.status_code, 302)
+        destino = urlparse(resposta.url)
+        self.assertEqual(destino.path, reverse("login"))
+        self.assertEqual(parse_qs(destino.query).get("next"), [URL_PERFIL])
+
+    def test_usuario_comum_pode_acessar_e_ve_dados_do_perfil(self) -> None:
+        usuario = User.objects.create_user(
+            username="ana@exemplo.com",
+            email="ana@exemplo.com",
+            password="senha123",
+            first_name="Ana",
+            last_name="Lima",
+        )
+        self.client.force_login(usuario)
+
+        resposta = self.client.get(URL_PERFIL)
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertTemplateUsed(resposta, "base.html")
+        self.assertTemplateUsed(resposta, "usuarios/perfil.html")
+        self.assertContains(resposta, "Ana Lima")
+        self.assertContains(resposta, "ana@exemplo.com")
+        self.assertContains(resposta, "Na plataforma desde")
+
+    def test_home_autenticada_tem_link_para_o_perfil(self) -> None:
+        usuario = User.objects.create_user(
+            username="ana@exemplo.com",
+            password="senha123",
+        )
+        self.client.force_login(usuario)
+
+        resposta = self.client.get(reverse("inicio"))
+
+        self.assertContains(resposta, f'href="{URL_PERFIL}"')
+        self.assertContains(resposta, "Perfil")
+
+
+class EstruturaPerfilTests(TestCase):
+    def setUp(self) -> None:
+        usuario = User.objects.create_user(
+            username="ana@exemplo.com",
+            password="senha123",
+            first_name="Ana",
+        )
+        self.client.force_login(usuario)
+        self.resposta = self.client.get(URL_PERFIL)
+        self.html = self.resposta.content.decode()
+
+    def test_pagina_reaproveita_identidade_e_carrega_script(self) -> None:
+        self.assertTemplateUsed(self.resposta, "includes/logo.html")
+        self.assertContains(self.resposta, "Nossa Rua.")
+        self.assertContains(self.resposta, "static/js/perfil.js")
+        self.assertContains(self.resposta, "defer")
+        self.assertContains(self.resposta, "Meu perfil")
+        self.assertContains(self.resposta, 'aria-current="page"')
+        self.assertNotContains(self.resposta, 'href="#"')
+        self.assertNotContains(self.resposta, "leaflet")
+
+    def test_pagina_inclui_todos_os_blocos_do_perfil(self) -> None:
+        includes = (
+            "perfil_cabecalho",
+            "perfil_resumo",
+            "perfil_filtros",
+            "perfil_lista",
+            "perfil_configuracoes",
+            "perfil_detalhes",
+        )
+        for include in includes:
+            with self.subTest(include=include):
+                self.assertTemplateUsed(
+                    self.resposta, f"usuarios/includes/{include}.html"
+                )
+
+    def test_resumo_tem_quatro_indicadores(self) -> None:
+        for chave, rotulo in (
+            ("total", "Total de ocorrências"),
+            ("pendentes", "Pendentes"),
+            ("andamento", "Em andamento"),
+            ("resolvidas", "Resolvidas"),
+        ):
+            with self.subTest(chave=chave):
+                self.assertIn(f'data-perfil-resumo="{chave}"', self.html)
+                self.assertContains(self.resposta, rotulo)
+
+    def test_filtros_e_ordenacao_estao_presentes(self) -> None:
+        for seletor in (
+            "data-perfil-busca",
+            'data-perfil-filtro="status"',
+            'data-perfil-filtro="tipo"',
+            'data-perfil-filtro="periodo"',
+            "data-perfil-ordem",
+            "data-perfil-limpar",
+        ):
+            with self.subTest(seletor=seletor):
+                self.assertIn(seletor, self.html)
+
+    def test_estados_vazios_estao_preparados_e_ocultos(self) -> None:
+        for estado in ("geral", "filtros"):
+            with self.subTest(estado=estado):
+                self.assertRegex(
+                    self.html, rf'data-perfil-vazio="{estado}"[^>]*\bhidden\b'
+                )
+
+        self.assertContains(self.resposta, "Você ainda não registrou ocorrências")
+        self.assertContains(self.resposta, "Nenhum resultado encontrado")
+        self.assertIn(
+            f'href="{reverse("registrar_ocorrencia")}"',
+            self.html,
+        )
+
+    def test_configuracoes_tem_um_unico_atalho(self) -> None:
+        self.assertContains(self.resposta, "Configurações da conta")
+        self.assertContains(self.resposta, "Abrir configurações")
+        self.assertNotContains(self.resposta, "Editar perfil")
+        self.assertNotContains(self.resposta, "Ocorrências favoritas")
+        self.assertNotContains(self.resposta, "Preferências de notificações")
+        self.assertNotContains(self.resposta, "Sair da conta")
+        self.assertEqual(self.html.count(f'href="{reverse("notificacoes")}"'), 1)
+        self.assertEqual(self.html.count(f'action="{reverse("logout")}"'), 1)
+
+    def test_pagina_nao_expõe_detalhes_de_desenvolvimento(self) -> None:
+        for trecho in (
+            "Integração pendente",
+            "Integrações pendentes",
+            "integração com o backend",
+            "Aguardando integração",
+            "prévia da interface",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertNotContains(self.resposta, trecho)
+
+
+class PerfilJsTests(SimpleTestCase):
+    caminho_js = Path(__file__).resolve().parents[2] / "static" / "js" / "perfil.js"
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.js = cls.caminho_js.read_text(encoding="utf-8")
+
+    def test_dados_ficticios_estao_isolados_e_documentados(self) -> None:
+        for trecho in (
+            "DADOS_FICTICIOS",
+            "DADOS_FICTICIOS existe apenas para validar a interface",
+            "descricaoResumida",
+            "descricaoCompleta",
+            "localizacao",
+            "atualizacao",
+            "historico",
+            "atualizarOcorrencias",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+
+    def test_interacao_e_apenas_visual(self) -> None:
+        for trecho in (
+            "fetch(",
+            "XMLHttpRequest",
+            "localStorage",
+            "sessionStorage",
+            "form.submit(",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertNotIn(trecho, self.js)
+
+    def test_dialogo_e_teclado_sao_acessiveis(self) -> None:
+        for trecho in (
+            'role="dialog"',
+            'aria-modal="true"',
+            'addEventListener("keydown"',
+            '"Escape"',
+            '"Tab"',
+            ".focus()",
+            "ultimoFoco",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+
+    def test_filtros_ordenacao_e_estados_vazios_sao_tratados(self) -> None:
+        for trecho in (
+            "data-perfil-busca",
+            "data-perfil-filtro",
+            "data-perfil-ordem",
+            "data-perfil-vazio",
+            "data-perfil-limpar",
+            "data-perfil-detalhes",
+        ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)

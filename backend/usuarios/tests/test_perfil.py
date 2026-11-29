@@ -5,6 +5,8 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
+from ocorrencias.models import Ocorrencia
+
 URL_PERFIL = reverse("perfil")
 
 
@@ -88,7 +90,7 @@ class EstruturaPerfilTests(TestCase):
     def test_resumo_tem_quatro_indicadores(self) -> None:
         for chave, rotulo in (
             ("total", "Total de ocorrências"),
-            ("pendentes", "Pendentes"),
+            ("abertas", "Abertas"),
             ("andamento", "Em andamento"),
             ("resolvidas", "Resolvidas"),
         ):
@@ -144,6 +146,65 @@ class EstruturaPerfilTests(TestCase):
                 self.assertNotContains(self.resposta, trecho)
 
 
+class PerfilOcorrenciasTests(TestCase):
+    def setUp(self) -> None:
+        self.usuario = User.objects.create_user(
+            username="ana@exemplo.com",
+            password="senha123",
+        )
+        self.admin = User.objects.create_superuser(
+            username="admin@exemplo.com",
+            email="admin@exemplo.com",
+            password="senha123",
+        )
+        self.ocorrencia = Ocorrencia.objects.create(
+            tipo=Ocorrencia.Tipo.BURACO,
+            usuario=self.usuario,
+            descricao="Buraco perto da escola",
+        )
+        Ocorrencia.objects.create(
+            tipo=Ocorrencia.Tipo.LIXO,
+            usuario=self.admin,
+            descricao="Ocorrência privada de outra conta",
+        )
+
+    def test_perfil_lista_apenas_ocorrencias_do_usuario_com_status_atual(self) -> None:
+        self.ocorrencia.status = Ocorrencia.Status.RESOLVIDO
+        self.ocorrencia.save()
+        self.client.force_login(self.usuario)
+
+        resposta = self.client.get(URL_PERFIL)
+
+        ocorrencias = resposta.context["ocorrencias_perfil"]
+        self.assertEqual(len(ocorrencias), 1)
+        self.assertEqual(ocorrencias[0]["id"], self.ocorrencia.pk)
+        self.assertEqual(ocorrencias[0]["status"], "Resolvido")
+        self.assertContains(resposta, "Resolvido")
+        self.assertNotContains(resposta, "Ocorrência privada de outra conta")
+
+    def test_usuario_ve_status_atualizado_depois_do_save_no_admin(self) -> None:
+        self.client.force_login(self.admin)
+        resposta_admin = self.client.post(
+            reverse(
+                "admin:ocorrencias_ocorrencia_change",
+                args=[self.ocorrencia.pk],
+            ),
+            {
+                "status": Ocorrencia.Status.EM_ANDAMENTO,
+                "_save": "Salvar",
+            },
+        )
+        self.assertEqual(resposta_admin.status_code, 302)
+
+        self.client.force_login(self.usuario)
+        resposta_perfil = self.client.get(URL_PERFIL)
+
+        self.assertEqual(
+            resposta_perfil.context["ocorrencias_perfil"][0]["status"],
+            "Em andamento",
+        )
+
+
 class PerfilJsTests(SimpleTestCase):
     caminho_js = Path(__file__).resolve().parents[2] / "static" / "js" / "perfil.js"
 
@@ -152,19 +213,20 @@ class PerfilJsTests(SimpleTestCase):
         super().setUpClass()
         cls.js = cls.caminho_js.read_text(encoding="utf-8")
 
-    def test_dados_ficticios_estao_isolados_e_documentados(self) -> None:
+    def test_script_consume_dados_renderizados_pelo_django(self) -> None:
         for trecho in (
-            "DADOS_FICTICIOS",
-            "DADOS_FICTICIOS existe apenas para validar a interface",
+            "perfil-ocorrencias-dados",
+            "DADOS_PERFIL",
+            "JSON.parse",
             "descricaoResumida",
             "descricaoCompleta",
             "localizacao",
-            "atualizacao",
             "historico",
             "atualizarOcorrencias",
         ):
             with self.subTest(trecho=trecho):
                 self.assertIn(trecho, self.js)
+        self.assertNotIn("DADOS_FICTICIOS", self.js)
 
     def test_interacao_e_apenas_visual(self) -> None:
         for trecho in (

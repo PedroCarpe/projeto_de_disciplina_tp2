@@ -16,7 +16,17 @@ class Ocorrencia(models.Model):
         FURTO = 'furto', 'Roubo ou furto'
         OUTROS = 'outros', 'Outros'
 
+    class Status(models.TextChoices):
+        ABERTO = 'aberto', 'Aberto'
+        EM_ANDAMENTO = 'em_andamento', 'Em andamento'
+        RESOLVIDO = 'resolvido', 'Resolvido'
+
     tipo = models.CharField(max_length=30, choices=Tipo.choices)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.ABERTO,
+    )
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,

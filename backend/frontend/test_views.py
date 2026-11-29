@@ -909,6 +909,7 @@ class MapaOcorrenciasTests(TestCase):
             usuario=usuario,
             regiao=regiao,
             localizacao=Point(-47.88, -15.79, srid=4326),
+            status=Ocorrencia.Status.EM_ANDAMENTO,
         )
         Ocorrencia.objects.create(tipo="lixo", usuario=usuario)  # sem localização
 
@@ -928,4 +929,5 @@ class MapaOcorrenciasTests(TestCase):
         self.assertEqual(item["categoria"], "calcada")
         self.assertEqual(item["bairro"], "Plano Piloto")
         self.assertEqual(item["descricao"], "Calçada quebrada")
+        self.assertEqual(item["status"], "Em andamento")
         datetime.fromisoformat(item["data"])  # quebra se a data não for ISO

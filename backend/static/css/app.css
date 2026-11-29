@@ -955,7 +955,7 @@ a.home-cartao:focus-visible {
   line-height: 1;
 }
 
-.perfil-indicador--pendente {
+.perfil-indicador--aberto {
   background: var(--manteiga);
 }
 
@@ -963,7 +963,7 @@ a.home-cartao:focus-visible {
   background: var(--ceu);
 }
 
-.perfil-indicador--resolvidas {
+.perfil-indicador--resolvido {
   background: var(--menta);
 }
 
@@ -978,7 +978,7 @@ a.home-cartao:focus-visible {
   white-space: nowrap;
 }
 
-.perfil-status--pendente {
+.perfil-status--aberto {
   background: var(--manteiga);
   color: var(--manteiga-borda);
 }
@@ -988,7 +988,7 @@ a.home-cartao:focus-visible {
   color: var(--ceu-borda);
 }
 
-.perfil-status--resolvida {
+.perfil-status--resolvido {
   background: var(--menta);
   color: var(--verde-escuro);
 }

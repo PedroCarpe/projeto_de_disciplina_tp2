@@ -55,9 +55,9 @@
       <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="perfil-ocorrencias-titulo" class="m-0 text-lg font-extrabold tracking-[-0.02em] text-tinta">Minhas ocorrências</h2>
-          <p class="mb-0 mt-1 text-[0.8125rem] text-[#67756c]">Registros feitos por você e suas atualizações mais recentes.</p>
+          <p class="mb-0 mt-1 text-[0.8125rem] text-[#67756c]">Registros feitos por você e o status atual de cada ocorrência.</p>
         </div>
-        <p data-perfil-contador aria-live="polite" class="m-0 rounded-full bg-salvia/70 px-3 py-1.5 text-[0.6875rem] font-extrabold text-verde-escuro">6 ocorrências</p>
+        <p data-perfil-contador aria-live="polite" class="m-0 rounded-full bg-salvia/70 px-3 py-1.5 text-[0.6875rem] font-extrabold text-verde-escuro">0 ocorrências</p>
       </div>
 
       {% include "usuarios/includes/perfil_filtros.html" %}
@@ -74,4 +74,5 @@
 </div>
 
 {% include "usuarios/includes/perfil_detalhes.html" %}
+{{ ocorrencias_perfil|json_script:"perfil-ocorrencias-dados" }}
 {% endblock %}

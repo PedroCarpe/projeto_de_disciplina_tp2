@@ -1,162 +1,13 @@
-/*
- * Perfil do usuário — camada visual de demonstração.
- *
- * DADOS_FICTICIOS existe apenas para validar a interface. Na integração com o
- * backend, substitua essa constante (ou use window.NossaRua.perfil.atualizarOcorrencias)
- * mantendo o contrato: id, tipo, icone, descricaoResumida, descricaoCompleta,
- * registro (ISO), localizacao, status, atualizacao (ISO) e historico[].
- * Este arquivo não envia requisições, não grava nada e não executa CRUD.
- */
+/* Occurrence data is supplied by Django on the profile page. */
 (function () {
   "use strict";
 
-  const DADOS_FICTICIOS = {
-    ocorrencias: [
-      {
-        id: 1042,
-        tipo: "Iluminação pública",
-        icone: "iluminacao",
-        descricaoResumida: "Poste apagado há três noites em frente à praça.",
-        descricaoCompleta:
-          "O poste de iluminação em frente à praça permanece apagado desde a última segunda-feira. A área fica escura à noite e dificulta o acesso de pedestres.",
-        registro: "2026-11-26T19:40:00",
-        localizacao: "Rua das Acácias, 120 — Vila Nova",
-        status: "Em andamento",
-        atualizacao: "2026-11-27T09:10:00",
-        historico: [
-          {
-            status: "Pendente",
-            data: "2026-11-26T19:40:00",
-            nota: "Ocorrência registrada pelo usuário.",
-          },
-          {
-            status: "Em andamento",
-            data: "2026-11-27T09:10:00",
-            nota: "Solicitação encaminhada à concessionária de iluminação.",
-          },
-        ],
-      },
-      {
-        id: 1038,
-        tipo: "Buraco na via",
-        icone: "buraco",
-        descricaoResumida: "Buraco profundo próximo à faixa de pedestres.",
-        descricaoCompleta:
-          "Há um buraco na pista, junto à faixa de pedestres. O local oferece risco para bicicletas e para pessoas com mobilidade reduzida, especialmente em dias de chuva.",
-        registro: "2026-11-20T08:15:00",
-        localizacao: "Av. Central, 340 — Centro",
-        status: "Pendente",
-        atualizacao: "2026-11-20T08:15:00",
-        historico: [
-          {
-            status: "Pendente",
-            data: "2026-11-20T08:15:00",
-            nota: "Ocorrência registrada pelo usuário.",
-          },
-        ],
-      },
-      {
-        id: 1015,
-        tipo: "Descarte irregular de lixo",
-        icone: "lixo",
-        descricaoResumida: "Entulho acumulado na calçada da praça.",
-        descricaoCompleta:
-          "Foi registrado acúmulo de entulho e sacos de lixo na calçada em frente à praça. A equipe de limpeza removeu o material e orientou os comerciantes da região.",
-        registro: "2026-10-14T14:05:00",
-        localizacao: "Praça das Palmeiras, s/n — Jardim Alto",
-        status: "Resolvida",
-        atualizacao: "2026-10-17T11:30:00",
-        historico: [
-          {
-            status: "Pendente",
-            data: "2026-10-14T14:05:00",
-            nota: "Ocorrência registrada pelo usuário.",
-          },
-          {
-            status: "Em andamento",
-            data: "2026-10-15T09:45:00",
-            nota: "Coleta extraordinária agendada pela prefeitura.",
-          },
-          {
-            status: "Resolvida",
-            data: "2026-10-17T11:30:00",
-            nota: "Local limpo e vistoriado.",
-          },
-        ],
-      },
-      {
-        id: 987,
-        tipo: "Calçada danificada",
-        icone: "calcada",
-        descricaoResumida: "Piso levantado em frente à escola municipal.",
-        descricaoCompleta:
-          "Diversas placas do piso estão levantadas em frente à escola. Crianças e responsáveis precisam desviar do trecho durante o horário de entrada e saída.",
-        registro: "2026-09-03T07:55:00",
-        localizacao: "Rua São Bento, 88 — Vila Escola",
-        status: "Em andamento",
-        atualizacao: "2026-09-08T16:20:00",
-        historico: [
-          {
-            status: "Pendente",
-            data: "2026-09-03T07:55:00",
-            nota: "Ocorrência registrada pelo usuário.",
-          },
-          {
-            status: "Em andamento",
-            data: "2026-09-08T16:20:00",
-            nota: "Serviço de reparo incluído na programação da obra.",
-          },
-        ],
-      },
-      {
-        id: 941,
-        tipo: "Alagamento",
-        icone: "alagamento",
-        descricaoResumida: "Água acumulada na passagem sob o viaduto.",
-        descricaoCompleta:
-          "Após chuva forte, o trecho sob o viaduto ficou alagado. A drenagem foi limpa e o trânsito voltou ao normal no mesmo dia.",
-        registro: "2026-06-18T17:35:00",
-        localizacao: "Av. do Viaduto, km 2 — Zona Leste",
-        status: "Resolvida",
-        atualizacao: "2026-06-19T10:05:00",
-        historico: [
-          {
-            status: "Pendente",
-            data: "2026-06-18T17:35:00",
-            nota: "Ocorrência registrada pelo usuário.",
-          },
-          {
-            status: "Em andamento",
-            data: "2026-06-18T20:10:00",
-            nota: "Equipe de drenagem acionada.",
-          },
-          {
-            status: "Resolvida",
-            data: "2026-06-19T10:05:00",
-            nota: "Bueiros desobstruídos e via liberada.",
-          },
-        ],
-      },
-      {
-        id: 876,
-        tipo: "Árvore com risco de queda",
-        icone: "arvore",
-        descricaoResumida: "Galhos secos pendentes sobre a calçada.",
-        descricaoCompleta:
-          "A árvore em frente ao número 45 apresenta galhos secos e inclinados sobre a calçada. A poda foi solicitada para evitar acidentes em dias de vento.",
-        registro: "2026-02-11T12:25:00",
-        localizacao: "Rua das Palmeiras, 45 — Vila Verde",
-        status: "Pendente",
-        atualizacao: "2026-02-11T12:25:00",
-        historico: [
-          {
-            status: "Pendente",
-            data: "2026-02-11T12:25:00",
-            nota: "Ocorrência registrada pelo usuário.",
-          },
-        ],
-      },
-    ],
+  const dadosOcorrencias = document.getElementById("perfil-ocorrencias-dados");
+  if (!dadosOcorrencias) {
+    throw new Error("Profile occurrence data was not loaded.");
+  }
+  const DADOS_PERFIL = {
+    ocorrencias: JSON.parse(dadosOcorrencias.textContent),
   };
 
   const ICONES = {
@@ -225,13 +76,13 @@
   }
 
   function classeStatus(status) {
-    if (status === "Pendente") {
-      return "perfil-status--pendente";
+    if (status === "Aberto") {
+      return "perfil-status--aberto";
     }
     if (status === "Em andamento") {
       return "perfil-status--andamento";
     }
-    return "perfil-status--resolvida";
+    return "perfil-status--resolvido";
   }
 
   function etiquetaStatus(status) {
@@ -267,7 +118,7 @@
     }
     const tipos = Array.from(
       new Set(
-        DADOS_FICTICIOS.ocorrencias.map(function (ocorrencia) {
+        DADOS_PERFIL.ocorrencias.map(function (ocorrencia) {
           return ocorrencia.tipo;
         }),
       ),
@@ -280,17 +131,17 @@
   }
 
   function atualizarResumo() {
-    const ocorrencias = DADOS_FICTICIOS.ocorrencias;
+    const ocorrencias = DADOS_PERFIL.ocorrencias;
     const contagens = {
       total: ocorrencias.length,
-      pendentes: ocorrencias.filter(function (item) {
-        return item.status === "Pendente";
+      abertas: ocorrencias.filter(function (item) {
+        return item.status === "Aberto";
       }).length,
       andamento: ocorrencias.filter(function (item) {
         return item.status === "Em andamento";
       }).length,
       resolvidas: ocorrencias.filter(function (item) {
-        return item.status === "Resolvida";
+        return item.status === "Resolvido";
       }).length,
     };
 
@@ -318,7 +169,7 @@
       }
     });
 
-    const lista = DADOS_FICTICIOS.ocorrencias.filter(function (ocorrencia) {
+    const lista = DADOS_PERFIL.ocorrencias.filter(function (ocorrencia) {
       const texto = normalizar(
         [ocorrencia.tipo, ocorrencia.descricaoResumida, ocorrencia.localizacao].join(
           " ",
@@ -360,10 +211,6 @@
             <dt class="font-extrabold uppercase tracking-[0.08em] text-[#879389]">Localização</dt>
             <dd class="mb-0 mt-0.5 text-tinta">${escapar(ocorrencia.localizacao)}</dd>
           </div>
-          <div class="sm:col-span-2">
-            <dt class="font-extrabold uppercase tracking-[0.08em] text-[#879389]">Última atualização</dt>
-            <dd class="mb-0 mt-0.5 text-tinta">${formatarDataHora(ocorrencia.atualizacao)}</dd>
-          </div>
         </dl>
 
         <button type="button" data-perfil-detalhes="${escapar(ocorrencia.id)}" class="botao botao--secundario home__botao-pequeno mt-4 inline-flex w-auto items-center gap-2">
@@ -377,7 +224,7 @@
 
   function renderizar() {
     const encontradas = ocorrenciasFiltradas();
-    const total = DADOS_FICTICIOS.ocorrencias.length;
+    const total = DADOS_PERFIL.ocorrencias.length;
 
     referencias.lista.innerHTML = "";
     referencias.vazioGeral.hidden = total !== 0;
@@ -440,7 +287,7 @@
   }
 
   function abrirDetalhes(id) {
-    const ocorrencia = DADOS_FICTICIOS.ocorrencias.find(function (item) {
+    const ocorrencia = DADOS_PERFIL.ocorrencias.find(function (item) {
       return String(item.id) === String(id);
     });
     if (!ocorrencia) {
@@ -533,7 +380,7 @@
   window.NossaRua = window.NossaRua || {};
   window.NossaRua.perfil = {
     atualizarOcorrencias: function (lista) {
-      DADOS_FICTICIOS.ocorrencias = Array.isArray(lista) ? lista : [];
+      DADOS_PERFIL.ocorrencias = Array.isArray(lista) ? lista : [];
       popularTipos();
       atualizarResumo();
       renderizar();

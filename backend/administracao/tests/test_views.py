@@ -251,7 +251,7 @@ class ConteudoDasAbasTests(TestCase):
         self.assertNotContains(self.resposta, "integração com o backend")
 
     def test_ocorrencias_usam_status_e_estado_vazio(self) -> None:
-        for status in ("Pendente", "Em andamento", "Resolvida"):
+        for status in ("Aberto", "Em andamento", "Resolvido"):
             with self.subTest(status=status):
                 self.assertContains(self.resposta, status)
         self.assertContains(self.resposta, "Nenhuma ocorrência para exibir.")
@@ -260,7 +260,6 @@ class ConteudoDasAbasTests(TestCase):
         )
         self.assertContains(self.resposta, "Atualizar status")
         self.assertNotContains(self.resposta, "integração com o backend")
-        self.assertNotContains(self.resposta, "Aberto")
 
     def test_usuarios_nao_simula_bloqueio(self) -> None:
         self.assertContains(

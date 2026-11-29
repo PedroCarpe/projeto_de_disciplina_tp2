@@ -10,21 +10,13 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
-import os
 from pathlib import Path
+import os
 
-# Configuração das bibliotecas geoespaciais no Windows
-if os.name == "nt" and os.getenv("OSGEO4W_ROOT"):
-    OSGEO4W_ROOT = Path(os.environ["OSGEO4W_ROOT"])
-
-    _osgeo_dll = os.add_dll_directory(
-        str(OSGEO4W_ROOT / "bin")
-    )
-
-    GDAL_LIBRARY_PATH = os.getenv("GDAL_LIBRARY_PATH")
-    GEOS_LIBRARY_PATH = os.getenv("GEOS_LIBRARY_PATH")
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+GDAL_LIBRARY_PATH = os.getenv("GDAL_LIBRARY_PATH")
 
 
 # Quick-start development settings - unsuitable for production
@@ -45,6 +37,7 @@ INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
+    'django.contrib.gis',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
@@ -52,7 +45,6 @@ INSTALLED_APPS = [
     'regioes',
     'ocorrencias',
     'frontend',
-    'administracao',
 ]
 
 MIDDLEWARE = [

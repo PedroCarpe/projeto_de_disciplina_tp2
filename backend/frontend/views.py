@@ -27,6 +27,7 @@ def ocorrencias_do_mapa() -> list[dict]:
             "tipo": ocorrencia.get_tipo_display(),
             "categoria": ocorrencia.tipo,
             "data": ocorrencia.criada_em.isoformat(),
+            "status": ocorrencia.get_status_display(),
             "bairro": ocorrencia.regiao.nome if ocorrencia.regiao else "",
             "descricao": ocorrencia.descricao,
         }

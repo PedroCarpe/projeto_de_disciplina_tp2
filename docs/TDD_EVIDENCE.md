@@ -291,8 +291,10 @@ fica entre o cabeçalho e o hero.
 ## Mapa interativo com Leaflet e OpenStreetMap
 
 O SVG estático foi substituído por um contêiner Leaflet com tiles do OpenStreetMap. A região
-inicial passou a vir de `MAPA_PADRAO` em `setup/settings.py` (São Paulo/SP por padrão) e é
-exposta à view por `configuracao_mapa()`, sem nenhum dado de ocorrência. Foram **13 testes novos**
+inicial passou a vir de `MAPA_PADRAO` em `setup/settings.py` (inicialmente São Paulo/SP, ajustada
+para Brasília/DF em `180f252`) e é exposta à view por `configuracao_mapa()`, sem nenhum dado de
+ocorrência. O `MAPA_PADRAO_FALLBACK` duplicado em `frontend/views.py` foi removido: a configuração
+da view agora tem uma única fonte de verdade. Foram **13 testes novos**
 (5 de renderização/configuração no visitante, 1 no autenticado, 1 de CSS e 4 estáticos do JS).
 
 **RED** — comando:

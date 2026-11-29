@@ -13,7 +13,6 @@ from django.shortcuts import redirect, render
 from ocorrencias.models import Ocorrencia
 from regioes.models import Regiao
 
-MAPA_PADRAO_FALLBACK = {"lat": -23.5505, "lng": -46.6333, "zoom": 13}
 
 def ocorrencias_do_mapa() -> list[dict]:
     """Lista as ocorrências com localização no formato do home_mapa.js."""
@@ -36,13 +35,13 @@ def ocorrencias_do_mapa() -> list[dict]:
 
 def configuracao_mapa() -> dict:
     """Devolve a configuração pública do mapa com as ocorrências registradas."""
-    padrao = getattr(settings, "MAPA_PADRAO", None) or MAPA_PADRAO_FALLBACK
+    padrao = settings.MAPA_PADRAO
     return {
         "centro": {
-            "lat": float(padrao.get("lat", MAPA_PADRAO_FALLBACK["lat"])),
-            "lng": float(padrao.get("lng", MAPA_PADRAO_FALLBACK["lng"])),
+            "lat": float(padrao["lat"]),
+            "lng": float(padrao["lng"]),
         },
-        "zoom": int(padrao.get("zoom", MAPA_PADRAO_FALLBACK["zoom"])),
+        "zoom": int(padrao["zoom"]),
         "minZoom": 4,
         "maxZoom": 19,
         "ocorrencias": ocorrencias_do_mapa(),

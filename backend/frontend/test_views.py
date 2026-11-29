@@ -413,7 +413,7 @@ class HomeMapaJsTests(SimpleTestCase):
         self.assertIn("function onErro", self.js)
         self.assertIn("erro", self.js)
 
-    def test_interface_prepara_ocorrencias_reais(self) -> None:
+    def test_interface_consome_ocorrencias_reais(self) -> None:
         for campo in ("latitude", "longitude", "tipo", "data", "status"):
             self.assertIn(campo, self.js)
         self.assertIn("L.layerGroup", self.js)

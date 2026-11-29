@@ -214,7 +214,7 @@ class ConteudoDasAbasTests(TestCase):
         self.assertNotIn("salvo com sucesso", preferencias)
         self.assertNotIn("serão salvas pelo backend", preferencias)
 
-    def test_includes_preparam_cartoes_para_dados_reais(self) -> None:
+    def test_includes_renderizam_cartoes_para_dados_reais(self) -> None:
         base = (
             Path(__file__).resolve().parents[1]
             / "templates"

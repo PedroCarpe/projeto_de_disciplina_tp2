@@ -12,7 +12,24 @@
     <article class="rounded-[1.25rem] border border-borda bg-[#fdfcf9] p-4">
       <span class="block text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Ocorrências registradas</span>
       <strong class="mt-2 block text-2xl font-extrabold text-verde-escuro">{{ relatorio.ocorrencias }}</strong>
-      <span class="mt-1 block text-[0.6875rem] text-[#879389]">Total no banco de dados</span>
+      <span class="mt-1 block text-[0.6875rem] text-[#879389]">
+        {% if periodo.inicio or periodo.fim %}No período selecionado{% else %}Total no banco de dados{% endif %}
+      </span>
+    </article>
+    <article class="rounded-[1.25rem] border border-borda bg-[#fdfcf9] p-4">
+      <span class="block text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Taxa de resolução</span>
+      <strong class="mt-2 block text-2xl font-extrabold text-verde-escuro">{{ relatorio.taxa_resolucao }}%</strong>
+      <span class="mt-1 block text-[0.6875rem] text-[#879389]">{{ relatorio.resolvidas }} ocorrência{{ relatorio.resolvidas|pluralize }} resolvida{{ relatorio.resolvidas|pluralize }}</span>
+    </article>
+    <article class="rounded-[1.25rem] border border-borda bg-[#fdfcf9] p-4">
+      <span class="block text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Novos cadastros</span>
+      <strong class="mt-2 block text-2xl font-extrabold text-verde-escuro">{{ relatorio.novos_cadastros }}</strong>
+      <span class="mt-1 block text-[0.6875rem] text-[#879389]">Contas criadas no período</span>
+    </article>
+    <article class="rounded-[1.25rem] border border-borda bg-[#fdfcf9] p-4">
+      <span class="block text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Usuários que acessaram</span>
+      <strong class="mt-2 block text-2xl font-extrabold text-verde-escuro">{{ relatorio.acessaram }}</strong>
+      <span class="mt-1 block text-[0.6875rem] text-[#879389]">Último acesso dentro do período</span>
     </article>
     <article class="rounded-[1.25rem] border border-borda bg-[#fdfcf9] p-4">
       <span class="block text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Usuários ativos</span>
@@ -26,16 +43,22 @@
     </article>
   </div>
 
-  <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+  <form method="get" class="mt-6 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
     <div class="flex flex-col gap-2">
       <label for="relatorio-inicio" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">De</label>
-      <input id="relatorio-inicio" type="date" data-admin-relatorio-inicio class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" />
+      <input id="relatorio-inicio" name="relatorio_inicio" type="date" value="{{ periodo.inicio|date:'Y-m-d' }}" data-admin-relatorio-inicio class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" />
     </div>
     <div class="flex flex-col gap-2">
       <label for="relatorio-fim" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Até</label>
-      <input id="relatorio-fim" type="date" data-admin-relatorio-fim class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" />
+      <input id="relatorio-fim" name="relatorio_fim" type="date" value="{{ periodo.fim|date:'Y-m-d' }}" data-admin-relatorio-fim class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" />
     </div>
-  </div>
+    <button type="submit" class="h-11 rounded-xl bg-verde-escuro px-4 text-[0.8125rem] font-extrabold text-white transition hover:bg-[#173e31]">Aplicar período</button>
+    <button type="submit" name="formato" value="csv" class="h-11 rounded-xl border border-borda bg-white px-4 text-[0.8125rem] font-extrabold text-verde-escuro transition hover:bg-salvia/40">Baixar CSV</button>
+  </form>
+
+  {% if periodo.erro %}
+    <p role="alert" class="mb-0 mt-3 rounded-xl border border-[#f1c9c2] bg-[#fdf1ee] px-4 py-3 text-[0.75rem] font-semibold text-[#9a3b2b]">{{ periodo.erro }}</p>
+  {% endif %}
 
   <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
     <article class="rounded-[1.25rem] border border-borda bg-white p-4">

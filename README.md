@@ -100,6 +100,22 @@ Os registros que estavam no `backend/db.sqlite3` não são copiados automaticame
 
 Acesse no navegador: `http://127.0.0.1:8000/`
 
+## 🔐 Criando um superusuário e acessando o admin
+
+Com o ambiente virtual ativado, o banco de dados iniciado e estando na pasta `backend/`, crie um superusuário com:
+
+```bash
+python manage.py createsuperuser
+```
+
+Siga as instruções no terminal para informar nome de usuário, e-mail (opcional, conforme solicitado) e senha. A senha não aparece enquanto é digitada. Depois, inicie o servidor:
+
+```bash
+python manage.py runserver
+```
+
+Acesse o painel administrativo em `http://127.0.0.1:8000/admin/` e entre com as credenciais do superusuário criado.
+
 ## 🧪 Qualidade de Código e Testes
 
 O projeto utiliza ferramentas estritas para garantir rigor acadêmico e estabilidade:

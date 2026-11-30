@@ -2,11 +2,12 @@ import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 
 from ocorrencias.models import HistoricoStatusOcorrencia, Ocorrencia
+from usuarios.models import BanimentoUsuario
 
 
 class PainelAcessoTests(TestCase):
@@ -109,7 +110,7 @@ class PainelEstruturaTests(TestCase):
         self.assertTemplateUsed(self.resposta, "includes/logo.html")
         self.assertContains(self.resposta, "Nossa Rua.")
         self.assertContains(self.resposta, "static/js/admin.js")
-        self.assertContains(self.resposta, "js/admin.js?v=2")
+        self.assertContains(self.resposta, "js/admin.js?v=3")
         self.assertContains(self.resposta, "defer")
         self.assertNotContains(self.resposta, "leaflet")
 
@@ -273,6 +274,163 @@ class AtualizacaoStatusOcorrenciaTests(TestCase):
         )
 
         self.assertEqual(resposta.status_code, 404)
+
+
+class BanimentoUsuarioTests(TestCase):
+    def setUp(self) -> None:
+        self.admin = User.objects.create_superuser(
+            username="admin-banimento@exemplo.com",
+            email="admin-banimento@exemplo.com",
+            password="senha123",
+        )
+        self.usuario = User.objects.create_user(
+            username="morador-banimento@exemplo.com",
+            email="morador-banimento@exemplo.com",
+            password="senha123",
+        )
+        self.url_banir = reverse(
+            "administracao:banir_usuario",
+            args=[self.usuario.pk],
+        )
+        self.url_desbanir = reverse(
+            "administracao:desbanir_usuario",
+            args=[self.usuario.pk],
+        )
+
+    def test_banir_desativa_conta_e_persiste_motivo_e_administrador(self) -> None:
+        self.client.force_login(self.admin)
+
+        resposta = self.client.post(
+            self.url_banir,
+            {"motivo": "Uso abusivo da plataforma"},
+        )
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertFalse(resposta.json()["is_active"])
+        self.usuario.refresh_from_db()
+        self.assertFalse(self.usuario.is_active)
+        banimento = BanimentoUsuario.objects.get(usuario=self.usuario)
+        self.assertEqual(banimento.motivo, "Uso abusivo da plataforma")
+        self.assertEqual(banimento.aplicado_por, self.admin)
+        self.assertContains(
+            self.client.get(reverse("administracao:painel")),
+            "Uso abusivo da plataforma",
+        )
+        self.assertFalse(
+            Client().login(
+                username=self.usuario.username,
+                password="senha123",
+            )
+        )
+
+    def test_desbanir_reativa_conta_e_remove_motivo_atual(self) -> None:
+        self.client.force_login(self.admin)
+        self.client.post(
+            self.url_banir,
+            {"motivo": "Uso abusivo da plataforma"},
+        )
+
+        resposta = self.client.post(self.url_desbanir)
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertTrue(resposta.json()["is_active"])
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.is_active)
+        self.assertFalse(
+            BanimentoUsuario.objects.filter(usuario=self.usuario).exists()
+        )
+        self.assertTrue(
+            Client().login(
+                username=self.usuario.username,
+                password="senha123",
+            )
+        )
+
+    def test_motivo_curto_nao_bane_a_conta(self) -> None:
+        self.client.force_login(self.admin)
+
+        resposta = self.client.post(self.url_banir, {"motivo": "ruim"})
+
+        self.assertEqual(resposta.status_code, 400)
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.is_active)
+        self.assertFalse(BanimentoUsuario.objects.exists())
+
+    def test_usuario_sem_permissao_nao_pode_banir(self) -> None:
+        staff_sem_permissao = User.objects.create_user(
+            username="staff-banimento@exemplo.com",
+            password="senha123",
+            is_staff=True,
+        )
+        self.client.force_login(staff_sem_permissao)
+
+        resposta = self.client.post(
+            self.url_banir,
+            {"motivo": "Motivo válido"},
+        )
+
+        self.assertEqual(resposta.status_code, 403)
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.is_active)
+
+    def test_administrador_nao_pode_banir_a_propria_conta(self) -> None:
+        self.client.force_login(self.admin)
+        url = reverse(
+            "administracao:banir_usuario",
+            args=[self.admin.pk],
+        )
+
+        resposta = self.client.post(url, {"motivo": "Motivo válido"})
+
+        self.assertEqual(resposta.status_code, 400)
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+
+    def test_banimento_funciona_com_csrf_ativado(self) -> None:
+        cliente = Client(enforce_csrf_checks=True)
+        cliente.force_login(self.admin)
+        pagina = cliente.get(reverse("administracao:painel"))
+        token = re.search(
+            r'name="csrfmiddlewaretoken" value="([^"]+)"',
+            pagina.content.decode(),
+        )
+        self.assertIsNotNone(token)
+
+        resposta = cliente.post(
+            self.url_banir,
+            {
+                "motivo": "Uso abusivo da plataforma",
+                "csrfmiddlewaretoken": token.group(1),
+            },
+            HTTP_X_CSRFTOKEN=token.group(1),
+        )
+
+        self.assertEqual(resposta.status_code, 200)
+        self.usuario.refresh_from_db()
+        self.assertFalse(self.usuario.is_active)
+
+    def test_nao_pode_banir_o_ultimo_superusuario_ativo(self) -> None:
+        staff = User.objects.create_user(
+            username="staff-gerente@exemplo.com",
+            password="senha123",
+            is_staff=True,
+        )
+        permissao = Permission.objects.get(
+            content_type__app_label="auth",
+            codename="change_user",
+        )
+        staff.user_permissions.add(permissao)
+        self.client.force_login(staff)
+        url = reverse(
+            "administracao:banir_usuario",
+            args=[self.admin.pk],
+        )
+
+        resposta = self.client.post(url, {"motivo": "Motivo válido"})
+
+        self.assertEqual(resposta.status_code, 400)
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
 
 
 class ConteudoDasAbasTests(TestCase):
@@ -495,6 +653,12 @@ class ConteudoDasAbasTests(TestCase):
         self.assertIn('data-status="ativo"', conteudo)
         self.assertIn('data-admin-usuario-acao="banir"', conteudo)
         self.assertIn(f'data-usuario-id="{usuario.pk}"', conteudo)
+        url_banir = reverse("administracao:banir_usuario", args=[usuario.pk])
+        self.assertIn(
+            f'data-usuario-banir-url="{url_banir}"',
+            conteudo,
+        )
+        self.assertIn("csrfmiddlewaretoken", conteudo)
         self.assertNotIn("action=", conteudo)
         self.assertNotIn('disabled aria-disabled="true"', conteudo)
 
@@ -660,7 +824,7 @@ class AdminJsTests(SimpleTestCase):
             with self.subTest(trecho=trecho):
                 self.assertIn(trecho, self.js)
 
-    def test_modais_de_usuarios_registram_acoes(self) -> None:
+    def test_modais_de_usuarios_persistem_acoes_com_csrf(self) -> None:
         for trecho in (
             "data-admin-usuario-acao",
             "data-admin-usuario-modal",
@@ -672,14 +836,18 @@ class AdminJsTests(SimpleTestCase):
             "evento.preventDefault()",
             '"Escape"',
             '"Tab"',
-            "acaoAdministrativaEmSessao",
-            "acoesPendentes",
+            "csrfmiddlewaretoken",
+            "dataset.usuarioBanirUrl",
+            "dataset.usuarioDesbanirUrl",
+            "fetch(url",
+            "atualizarStatusVisualUsuario",
         ):
             with self.subTest(trecho=trecho):
                 self.assertIn(trecho, self.js)
 
         for trecho in (
             "Banimento realizado",
+            "acaoAdministrativaEmSessao",
             "XMLHttpRequest",
         ):
             with self.subTest(trecho=trecho):

@@ -199,9 +199,9 @@ administrador responsável em `HistoricoStatusOcorrencia`. O `/admin/` nativo do
 registra as mudanças feitas por lá. O perfil e o mapa leem status e histórico do banco ao
 recarregar; transições anteriores à implantação do histórico não são reconstruídas.
 
-`static/js/admin.js` gerencia as abas e envia a alteração de status por `fetch` com CSRF; após a
-resposta bem-sucedida, atualiza a tabela e informa o resultado. Outras ações do painel — como
-gerenciar tipos, regiões, usuários e relatórios — ainda não são persistidas.
+`static/js/admin.js` gerencia as abas, envia alterações de status e ações de banir/reativar por
+`fetch` com CSRF e atualiza as tabelas após sucesso. O banimento usa `User.is_active` e mantém
+motivo e responsável; as ações de tipos, regiões e outras configurações ainda não são persistidas.
 
 Na tela principal (`/`), o cabeçalho do usuário autenticado mostra o botão **Administração**
 somente quando `user.is_staff`, apontando para `{% url 'administracao:painel' %}`. Visitantes e
@@ -209,10 +209,11 @@ usuários comuns não veem esse botão. O **Sair** continua sendo o POST real em
 ganhou um ícone para ficar mais visível — e o painel oferece **Voltar ao início** no cabeçalho.
 Nenhuma view, URL ou regra de autenticação foi alterada para essa navegação.
 
-Nenhum modelo, migration, dado fictício, API ou CRUD foi criado. O app `administracao` não
-registra modelos no Django Admin e sua pasta `migrations/` contém apenas `__init__.py`.
-Não foram alterados autenticação, cadastro, mapa, estatísticas, `usuarios/admin.py`,
-dependências nem configuração de banco.
+As migrations de ocorrências e usuários armazenam, respectivamente, o histórico de status e o
+motivo atual do banimento. O app `administracao` não registra modelos no Django Admin; suas
+rotas próprias verificam as permissões no servidor. O banimento usa a flag nativa
+`User.is_active`, respeitando também a proteção contra auto-banimento e contra desativar o último
+superusuário ativo.
 
 Responsividade: a barra de abas usa `overflow-x-auto` e alvos de toque de ao menos 44 px; os
 cartões de relatório vão de uma coluna no celular para três a partir de `sm`; os campos de

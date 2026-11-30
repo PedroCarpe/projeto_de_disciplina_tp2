@@ -1,9 +1,9 @@
 /*
  * Painel administrativo do Nossa Rua.
  *
- * Navegação por abas, filtros locais e modais administrativos. A alteração de
- * status da ocorrência é persistida no backend; as demais ações pendentes
- * ficam em `window.NossaRua.acoesPendentes`.
+ * Navegação por abas, filtros locais e modais administrativos. Alterações de
+ * status e banimentos são persistidos no backend; outras ações pendentes ficam
+ * em `window.NossaRua.acoesPendentes`.
  */
 (function () {
   "use strict";
@@ -288,7 +288,6 @@
   let ultimoFoco = null;
   let usuarioSelecionado = null;
   let registroSelecionado = null;
-  let intencaoAcao = null;
 
   function focoNoModal(modal) {
     const primeiro = modal.querySelector(
@@ -327,6 +326,8 @@
       usuarioSelecionado = {
         id: botao ? botao.dataset.usuarioId : "",
         nome: botao ? botao.dataset.usuarioNome : "",
+        banirUrl: botao ? botao.dataset.usuarioBanirUrl : "",
+        desbanirUrl: botao ? botao.dataset.usuarioDesbanirUrl : "",
       };
       modal.querySelectorAll("[data-admin-usuario-nome]").forEach(function (nome) {
         nome.textContent = usuarioSelecionado.nome || "usuário selecionado";
@@ -456,7 +457,6 @@
     modalAberto = null;
     usuarioSelecionado = null;
     registroSelecionado = null;
-    intencaoAcao = null;
     document.body.classList.remove("perfil-modal-aberto");
     if (restaurarFoco && ultimoFoco) {
       ultimoFoco.focus();
@@ -477,6 +477,39 @@
       campo.focus();
     }
     return valido;
+  }
+
+  function atualizarStatusVisualUsuario(linha, banido, motivo) {
+    const celulaStatus = linha.querySelector(
+      "[data-admin-usuario-status-cell]",
+    );
+    const botao = linha.querySelector("[data-admin-usuario-acao]");
+    if (!celulaStatus || !botao) {
+      return;
+    }
+
+    celulaStatus.innerHTML = "";
+    const etiqueta = document.createElement("span");
+    etiqueta.className = banido
+      ? "inline-flex min-h-[1.75rem] items-center rounded-full bg-red-50 px-2.5 py-1 text-[0.6875rem] font-extrabold text-red-700"
+      : "inline-flex min-h-[1.75rem] items-center rounded-full bg-salvia/70 px-2.5 py-1 text-[0.6875rem] font-extrabold text-verde-escuro";
+    etiqueta.textContent = banido ? "Banido" : "Ativo";
+    celulaStatus.appendChild(etiqueta);
+
+    if (banido && motivo) {
+      const detalhe = document.createElement("span");
+      detalhe.className =
+        "mt-1 block max-w-[18rem] break-words text-[0.6875rem] leading-relaxed text-[#879389]";
+      detalhe.textContent = "Motivo: " + motivo;
+      celulaStatus.appendChild(detalhe);
+    }
+
+    linha.dataset.status = banido ? "banido" : "ativo";
+    botao.dataset.adminUsuarioAcao = banido ? "desbanir" : "banir";
+    botao.className = banido
+      ? "inline-flex min-h-[2.25rem] items-center rounded-xl border border-verde px-3 text-[0.75rem] font-extrabold text-verde transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde"
+      : "inline-flex min-h-[2.25rem] items-center rounded-xl border border-red-200 px-3 text-[0.75rem] font-extrabold text-red-700 transition hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600";
+    botao.textContent = banido ? "Desbanir usuário" : "Banir usuário";
   }
 
   function validarRegiao(modal) {
@@ -602,21 +635,99 @@
 
     const formUsuario = modal.querySelector("[data-admin-usuario-form]");
     if (formUsuario) {
-      formUsuario.addEventListener("submit", function (evento) {
+      formUsuario.addEventListener("submit", async function (evento) {
         evento.preventDefault();
-        if (!validarMotivo(modal)) {
+        const acao = modal.dataset.adminUsuarioModal;
+        const banir = acao === "banir";
+        if (banir && !validarMotivo(modal)) {
           return;
         }
-        intencaoAcao = {
-          acao: modal.dataset.adminUsuarioModal,
-          usuarioId: usuarioSelecionado ? usuarioSelecionado.id : "",
-          motivo: campo ? campo.value.trim() : "",
-        };
+        const url = usuarioSelecionado
+          ? banir
+            ? usuarioSelecionado.banirUrl
+            : usuarioSelecionado.desbanirUrl
+          : "";
+        const botaoEnviar = formUsuario.querySelector('[type="submit"]');
+        if (!url || !usuarioSelecionado) {
+          if (statusAcoes) {
+            statusAcoes.textContent =
+              "Não foi possível identificar a conta selecionada. Atualize a página e tente novamente.";
+          }
+          return;
+        }
         if (statusAcoes) {
           statusAcoes.textContent = "";
         }
-        registrar("acaoAdministrativaEmSessao", intencaoAcao);
-        fecharModal(true);
+        if (botaoEnviar) {
+          botaoEnviar.disabled = true;
+        }
+
+        try {
+          const tokenCsrf = csrfToken(formUsuario);
+          const corpo = new URLSearchParams({
+            csrfmiddlewaretoken: tokenCsrf,
+          });
+          if (banir) {
+            corpo.set("motivo", campo ? campo.value.trim() : "");
+          }
+          const resposta = await fetch(url, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded",
+              "X-CSRFToken": tokenCsrf,
+            },
+            body: corpo,
+            credentials: "same-origin",
+          });
+          let dados;
+          try {
+            dados = await resposta.json();
+          } catch (erro) {
+            throw new Error(
+              resposta.status === 403
+                ? "Sua sessão expirou ou não permite essa ação. Atualize a página e tente novamente."
+                : "O servidor não retornou uma resposta válida. Tente novamente.",
+            );
+          }
+          if (!resposta.ok) {
+            throw new Error(dados.detail || "Não foi possível alterar a conta.");
+          }
+
+          const linha = linhasUsuarios.find(function (item) {
+            return item.dataset.usuarioId === String(dados.id);
+          });
+          let focoRestauravel = true;
+          if (linha) {
+            atualizarStatusVisualUsuario(linha, !dados.is_active, dados.motivo);
+            filtrarUsuarios();
+            const linhaDoFoco = ultimoFoco
+              ? ultimoFoco.closest("[data-admin-usuario]")
+              : null;
+            focoRestauravel = !linhaDoFoco || !linhaDoFoco.hidden;
+          }
+          if (statusAcoes) {
+            statusAcoes.textContent = dados.detail;
+          }
+          fecharModal(focoRestauravel);
+          if (!focoRestauravel) {
+            if (filtroStatusUsuarios) {
+              filtroStatusUsuarios.focus();
+            } else if (buscaUsuarios) {
+              buscaUsuarios.focus();
+            }
+          }
+        } catch (erro) {
+          if (statusAcoes) {
+            statusAcoes.textContent =
+              erro instanceof Error
+                ? erro.message
+                : "Não foi possível alterar a conta. Tente novamente.";
+          }
+        } finally {
+          if (botaoEnviar) {
+            botaoEnviar.disabled = false;
+          }
+        }
       });
     }
 

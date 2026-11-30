@@ -1,4 +1,4 @@
-# Pontos de integração — interface pronta, backend pendente
+# Estado das integrações do frontend
 
 Este documento concentra as ações cuja interface já está completa. Os dados
 reais do Django alimentam os formulários e modais; as solicitações ficam
@@ -10,15 +10,15 @@ cadastrar, atualizar, desativar).
 ## Convenção compartilhada
 
 Os scripts `backend/static/js/admin.js`, `backend/static/js/notificacoes.js` e
-`backend/static/js/home_mapa.js` registram as solicitações em:
+`backend/static/js/home_mapa.js` registram ações ainda sem persistência em:
 
 ```js
 window.NossaRua.acoesPendentes
 ```
 
 Cada chave guarda os dados reais disponíveis no DOM (`data-*` renderizados pelo
-Django). Nenhum script usa `localStorage`, `sessionStorage`, `fetch` ou rotas
-inventadas.
+Django). No painel, alterações de status e ações de banir/reativar já são
+enviadas ao backend por `fetch`, com CSRF e rotas reais.
 
 Os templates ativos do painel ficam em `backend/templates/administracao/`.
 Como `BASE_DIR / "templates"` vem primeiro no carregador do Django, eles têm
@@ -126,13 +126,10 @@ Ainda não há notificações automáticas para acompanhantes quando o status mu
 
 ## 7. Banimento e reativação
 
-**Backend necessário:** rotas POST com CSRF, verificação de permissão no
-servidor, campo de motivo e regras de auto-banimento/último superusuário.
-
-Implementado em `data-admin-usuario-acao="banir|desbanir"` com `data-usuario-id`
-e `data-usuario-nome` reais; modais com motivo obrigatório (mínimo 5
-caracteres) e solicitação `acaoAdministrativaEmSessao`. Ver também
-`docs/INTEGRACAO_BANIMENTO.md`.
+Implementado no painel com rotas POST protegidas por CSRF e permissão
+`auth.change_user`. Banir desativa `User.is_active` e guarda o motivo e o
+administrador responsável; reativar restaura o acesso e remove o motivo atual.
+O painel impede auto-banimento e banimento do último superusuário ativo.
 
 ## 8. Relatórios e estatísticas
 

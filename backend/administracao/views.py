@@ -3,13 +3,21 @@ from datetime import date
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.http import HttpRequest, HttpResponse, HttpResponseForbidden, JsonResponse, QueryDict
+from django.db import transaction
+from django.http import (
+    HttpRequest,
+    HttpResponse,
+    HttpResponseForbidden,
+    JsonResponse,
+    QueryDict,
+)
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 
 from ocorrencias.models import Ocorrencia
 from ocorrencias.services import atualizar_status_ocorrencia
 from regioes.models import Regiao
+from usuarios.models import BanimentoUsuario
 
 ROTULOS_RELATORIO = {
     "ocorrencias": "Ocorrências no período",
@@ -106,7 +114,7 @@ def painel_view(request: HttpRequest) -> HttpResponse:
             "tipos": Ocorrencia.Tipo.choices,
             "status": Ocorrencia.Status.choices,
             "regioes": Regiao.objects.order_by("nome"),
-            "usuarios": User.objects.order_by("username"),
+            "usuarios": User.objects.select_related("banimento").order_by("username"),
             "relatorio": relatorio,
             "periodo": {"inicio": inicio, "fim": fim, "erro": erro},
         },
@@ -141,5 +149,104 @@ def atualizar_status_ocorrencia_view(
             "id": ocorrencia.pk,
             "status": ocorrencia.status,
             "status_display": ocorrencia.get_status_display(),
+        }
+    )
+
+
+def _pode_gerenciar_usuarios(request: HttpRequest) -> bool:
+    return request.user.is_staff and request.user.has_perm("auth.change_user")
+
+
+@login_required(login_url="login")
+@require_POST
+def banir_usuario_view(request: HttpRequest, usuario_id: int) -> JsonResponse:
+    """Desativa uma conta e guarda o motivo informado pelo administrador."""
+    if not _pode_gerenciar_usuarios(request):
+        return JsonResponse(
+            {"detail": "Você não tem permissão para banir usuários."},
+            status=403,
+        )
+
+    motivo = (request.POST.get("motivo") or "").strip()
+    if len(motivo) < 5:
+        return JsonResponse(
+            {"detail": "Informe um motivo com pelo menos 5 caracteres."},
+            status=400,
+        )
+
+    with transaction.atomic():
+        superusuarios_ativos = list(
+            User.objects.select_for_update()
+            .filter(is_active=True, is_superuser=True)
+            .order_by("pk")
+            .values_list("pk", flat=True)
+        )
+        usuario = get_object_or_404(
+            User.objects.select_for_update(),
+            pk=usuario_id,
+        )
+        if usuario.pk == request.user.pk:
+            return JsonResponse(
+                {"detail": "Você não pode banir a própria conta."},
+                status=400,
+            )
+        if not usuario.is_active:
+            return JsonResponse(
+                {"detail": "Esta conta já está inativa."},
+                status=409,
+            )
+        if usuario.is_superuser and len(superusuarios_ativos) <= 1:
+            return JsonResponse(
+                {"detail": "Não é possível banir o último superusuário ativo."},
+                status=400,
+            )
+
+        BanimentoUsuario.objects.update_or_create(
+            usuario=usuario,
+            defaults={"motivo": motivo, "aplicado_por": request.user},
+        )
+        usuario.is_active = False
+        usuario.save(update_fields=["is_active"])
+
+    return JsonResponse(
+        {
+            "id": usuario.pk,
+            "is_active": usuario.is_active,
+            "motivo": motivo,
+            "detail": "Usuário banido.",
+        }
+    )
+
+
+@login_required(login_url="login")
+@require_POST
+def desbanir_usuario_view(request: HttpRequest, usuario_id: int) -> JsonResponse:
+    """Reativa uma conta inativa e remove o motivo do banimento atual."""
+    if not _pode_gerenciar_usuarios(request):
+        return JsonResponse(
+            {"detail": "Você não tem permissão para reativar usuários."},
+            status=403,
+        )
+
+    with transaction.atomic():
+        usuario = get_object_or_404(
+            User.objects.select_for_update(),
+            pk=usuario_id,
+        )
+        if usuario.is_active:
+            return JsonResponse(
+                {"detail": "Esta conta já está ativa."},
+                status=409,
+            )
+
+        usuario.is_active = True
+        usuario.save(update_fields=["is_active"])
+        BanimentoUsuario.objects.filter(usuario=usuario).delete()
+
+    return JsonResponse(
+        {
+            "id": usuario.pk,
+            "is_active": usuario.is_active,
+            "detail": "Usuário reativado.",
         }
     )

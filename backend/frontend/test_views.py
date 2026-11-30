@@ -291,7 +291,7 @@ class MapaViewTests(TestCase):
     def test_mapa_tem_uma_unica_caixa_de_detalhes(self) -> None:
         conteudo = self.client.get(reverse("mapa")).content.decode()
 
-        self.assertEqual(conteudo.count('data-mapa-detalhe'), 1)
+        self.assertEqual(conteudo.count("data-mapa-detalhe"), 1)
         self.assertIn('aria-pressed="false"', conteudo)
         self.assertNotIn("data-mapa-ver-detalhes", conteudo)
         self.assertNotIn("Ver detalhes", conteudo)
@@ -301,7 +301,7 @@ class MapaViewTests(TestCase):
         self.assertNotIn("Recurso de acompanhamento ainda será integrado.", conteudo)
         self.assertNotIn('disabled aria-disabled="true"', conteudo)
         self.assertRegex(conteudo, r'data-detalhe-acompanhar[^>]*aria-pressed="false"')
-        self.assertIn("role=\"status\" aria-live=\"polite\"", conteudo)
+        self.assertIn('role="status" aria-live="polite"', conteudo)
         self.assertIn(
             "Ative o acompanhamento para receber atualizações desta ocorrência.",
             conteudo,
@@ -325,9 +325,7 @@ class MapaViewTests(TestCase):
         self.assertEqual(resposta.context["mapa_config"]["zoom"], 11)
         self.assertEqual(resposta.context["mapa_config"]["ocorrencias"], [])
 
-    @override_settings(
-        MAPA_PADRAO={"lat": -15.7939, "lng": -47.8828, "zoom": 12}
-    )
+    @override_settings(MAPA_PADRAO={"lat": -15.7939, "lng": -47.8828, "zoom": 12})
     def test_regiao_padrao_e_configuravel_na_pagina_do_mapa(self) -> None:
         resposta = self.client.get(reverse("mapa"))
 
@@ -403,7 +401,7 @@ class HomeMapaJsTests(SimpleTestCase):
         cls.js = cls.caminho_js.read_text(encoding="utf-8")
 
     def test_localizacao_solicitada_apenas_no_clique(self) -> None:
-        self.assertIn('data-mapa-localizacao', self.js)
+        self.assertIn("data-mapa-localizacao", self.js)
         self.assertIn('addEventListener("click"', self.js)
         self.assertIn("getCurrentPosition", self.js)
         self.assertNotIn("getCurrentPosition()", self.js)
@@ -462,6 +460,11 @@ class HomeMapaJsTests(SimpleTestCase):
             "data-detalhe-acompanhar",
             "definirOcorrenciaAcompanhada",
             "dataset.ocorrenciaId",
+            "fetch(",
+            "config.favoritos_url",
+            "config.favorito_remover_url",
+            'method: "DELETE"',
+            'method: "POST"',
         ):
             with self.subTest(trecho=trecho):
                 self.assertIn(trecho, self.js)
@@ -472,7 +475,6 @@ class HomeMapaJsTests(SimpleTestCase):
             "sincronizarAcompanhamento",
             "Acompanhando ocorrência",
             "apenas nesta sessão",
-            "fetch(",
             "XMLHttpRequest",
             "localStorage",
             "sessionStorage",
@@ -500,18 +502,20 @@ class HomeMapaJsTests(SimpleTestCase):
         self.assertIn("O mapa foi ajustado para continuar funcionando.", self.js)
         self.assertNotIn("provedor alternativo", self.js)
 
-    def test_acompanhamento_registra_intencao(self) -> None:
+    def test_acompanhamento_persiste_pela_api(self) -> None:
         for trecho in (
             "detalheAcompanhar.addEventListener",
-            "acompanharOcorrencia",
-            "acao: \"acompanhar\"",
-            "acoesPendentes",
+            "config.favoritos_url",
+            "config.favorito_remover_url",
+            'method: "POST"',
+            'method: "DELETE"',
+            '"X-CSRFToken"',
         ):
             with self.subTest(trecho=trecho):
                 self.assertIn(trecho, self.js)
 
-        self.assertNotIn('"acompanhando"', self.js)
-        self.assertNotIn("aria-pressed\", \"true", self.js)
+        self.assertNotIn("acompanharOcorrencia", self.js)
+        self.assertNotIn("acoesPendentes.acompanharOcorrencia", self.js)
 
     def test_link_com_id_abre_a_ocorrencia(self) -> None:
         for trecho in (
@@ -840,6 +844,7 @@ class CadastroViewTests(TestCase):
         self.assertContains(resposta, "Este e-mail já está cadastrado.")
         self.assertEqual(User.objects.count(), 1)
 
+
 class EstatisticasViewTests(TestCase):
     def test_estatisticas_e_publica_e_usa_template(self) -> None:
         resposta = self.client.get(reverse("estatisticas"))
@@ -891,6 +896,7 @@ class EstatisticasViewTests(TestCase):
         self.assertContains(resposta, "chart.umd.min.js")
         self.assertContains(resposta, "js/estatisticas.js")
 
+
 class EstatisticasJsTests(SimpleTestCase):
     caminho_js = (
         Path(__file__).resolve().parents[1] / "static" / "js" / "estatisticas.js"
@@ -910,6 +916,7 @@ class EstatisticasJsTests(SimpleTestCase):
 
     def test_pagina_funciona_sem_chartjs(self) -> None:
         self.assertIn('typeof Chart === "undefined"', self.js)
+
 
 class EstatisticasDadosTests(TestCase):
     def setUp(self) -> None:
@@ -987,6 +994,7 @@ class EstatisticasDadosTests(TestCase):
         resposta = self.client.get(self.url)
 
         self.assertNotContains(resposta, "Nenhuma ocorrência registrada no período.")
+
 
 class MapaOcorrenciasTests(TestCase):
     def setUp(self) -> None:

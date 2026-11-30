@@ -8,7 +8,9 @@
     </div>
   </div>
 
-  <form data-preferencias-form novalidate class="m-0 mt-6 flex flex-col gap-5">
+  <form data-preferencias-form data-preferencias-url="{% url 'preferencias_notificacao' %}" novalidate class="m-0 mt-6 flex flex-col gap-5">
+    {% csrf_token %}
+
     <fieldset class="m-0 rounded-[1.25rem] border border-borda bg-[#fdfcf9] p-4 sm:p-5">
       <legend class="px-1 text-[0.8125rem] font-extrabold text-verde-escuro">Tipos de ocorrências</legend>
       <p class="mb-0 mt-1 text-[0.75rem] leading-relaxed text-[#67756c]">

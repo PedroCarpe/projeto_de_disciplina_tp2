@@ -9,14 +9,16 @@ from django.db.models import Count, Prefetch
 from django.db.models.functions import TruncDate
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from ocorrencias.models import HistoricoStatusOcorrencia, Ocorrencia
 from ocorrencias.services import historico_status_para_exibicao
 from regioes.models import Regiao
+from usuarios.models import FavoritoOcorrencia
 
 
-def ocorrencias_do_mapa() -> list[dict]:
+def ocorrencias_do_mapa(usuario=None) -> list[dict]:
     """Lista as ocorrências com localização no formato do home_mapa.js."""
     # shortcut: envia todas as ocorrências; limitar à área visível se o volume crescer.
     consulta = (
@@ -31,8 +33,18 @@ def ocorrencias_do_mapa() -> list[dict]:
             )
         )
     )
+    favoritos_por_ocorrencia = {}
+    if usuario is not None and usuario.is_authenticated:
+        favoritos_por_ocorrencia = dict(
+            FavoritoOcorrencia.objects.filter(usuario=usuario).values_list(
+                "ocorrencia_id",
+                "pk",
+            )
+        )
+
     return [
         {
+            "id": ocorrencia.pk,
             "latitude": ocorrencia.localizacao.y,
             "longitude": ocorrencia.localizacao.x,
             "tipo": ocorrencia.get_tipo_display(),
@@ -42,11 +54,13 @@ def ocorrencias_do_mapa() -> list[dict]:
             "bairro": ocorrencia.regiao.nome if ocorrencia.regiao else "",
             "descricao": ocorrencia.descricao,
             "historico": historico_status_para_exibicao(ocorrencia),
+            "favorito_id": favoritos_por_ocorrencia.get(ocorrencia.pk),
         }
         for ocorrencia in consulta
     ]
 
-def configuracao_mapa() -> dict:
+
+def configuracao_mapa(usuario=None) -> dict:
     """Devolve a configuração pública do mapa com as ocorrências registradas."""
     padrao = settings.MAPA_PADRAO
     return {
@@ -57,7 +71,11 @@ def configuracao_mapa() -> dict:
         "zoom": int(padrao["zoom"]),
         "minZoom": 4,
         "maxZoom": 19,
-        "ocorrencias": ocorrencias_do_mapa(),
+        "ocorrencias": ocorrencias_do_mapa(usuario),
+        "autenticado": bool(usuario and usuario.is_authenticated),
+        "favoritos_url": reverse("favoritos"),
+        "favorito_remover_url": reverse("favorito_remover", args=[0]),
+        "login_url": reverse("login"),
     }
 
 
@@ -76,7 +94,7 @@ def mapa_view(request: HttpRequest) -> HttpResponse:
         request,
         "usuarios/mapa.html",
         {
-            "mapa_config": configuracao_mapa(),
+            "mapa_config": configuracao_mapa(request.user),
             "tipos": Ocorrencia.Tipo.choices,
             "status": Ocorrencia.Status.choices,
         },
@@ -181,20 +199,19 @@ def cadastro_view(request: HttpRequest) -> HttpResponse:
     }
     return render(request, "usuarios/cadastro.html", contexto)
 
+
 def estatisticas_view(request: HttpRequest) -> HttpResponse:
     """Renderiza as estatísticas filtradas por período, tipo e região."""
     filtros = request.GET
     erro = ""
     try:
         inicio = (
-        date.fromisoformat(filtros["data_inicio"])
-        if filtros.get("data_inicio")
-        else None
+            date.fromisoformat(filtros["data_inicio"])
+            if filtros.get("data_inicio")
+            else None
         )
         fim = (
-        date.fromisoformat(filtros["data_fim"])
-        if filtros.get("data_fim")
-        else None
+            date.fromisoformat(filtros["data_fim"]) if filtros.get("data_fim") else None
         )
     except ValueError:
         inicio = fim = None

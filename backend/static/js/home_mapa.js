@@ -318,6 +318,8 @@
       }
       return {
         id: item.id != null ? item.id : "",
+        favoritoId: item.favorito_id != null ? String(item.favorito_id) : "",
+        favoritado: item.favorito_id != null,
         latitude: latitudeItem,
         longitude: longitudeItem,
         tipo: String(item.tipo || "Ocorrência"),
@@ -377,6 +379,20 @@
       }
       detalheAcompanhar.dataset.ocorrenciaId =
         item && item.id != null ? String(item.id) : "";
+      detalheAcompanhar.dataset.favoritoId = item ? item.favoritoId : "";
+      detalheAcompanhar.setAttribute(
+        "aria-pressed",
+        item && item.favoritado ? "true" : "false",
+      );
+      const texto = detalheAcompanhar.querySelector(
+        "[data-detalhe-acompanhar-texto]",
+      );
+      if (texto) {
+        texto.textContent =
+          item && item.favoritado
+            ? "Deixar de acompanhar"
+            : "Acompanhar ocorrência";
+      }
     }
 
     function mostrarDetalhes(item, marcador) {
@@ -622,14 +638,82 @@
     }
 
     if (detalheAcompanhar) {
-      detalheAcompanhar.addEventListener("click", function () {
+      detalheAcompanhar.addEventListener("click", async function () {
         const id = detalheAcompanhar.dataset.ocorrenciaId || "";
-        window.NossaRua.acoesPendentes =
-          window.NossaRua.acoesPendentes || {};
-        window.NossaRua.acoesPendentes.acompanharOcorrencia = {
-          acao: "acompanhar",
-          ocorrenciaId: id,
-        };
+        const aviso = document.querySelector(
+          "[data-detalhe-acompanhar-aviso]",
+        );
+        const item = ocorrencias.find(function (ocorrencia) {
+          return String(ocorrencia.id) === id;
+        });
+        if (!id || !item) {
+          return;
+        }
+
+        if (!config.autenticado) {
+          const destino = window.location.pathname + window.location.search;
+          window.location.href =
+            config.login_url + "?next=" + encodeURIComponent(destino);
+          return;
+        }
+
+        const csrf = document.querySelector('[name="csrfmiddlewaretoken"]');
+        detalheAcompanhar.disabled = true;
+        if (aviso) {
+          aviso.textContent = item.favoritado
+            ? "Removendo acompanhamento..."
+            : "Salvando acompanhamento...";
+        }
+
+        try {
+          let resposta;
+          if (item.favoritado) {
+            const url = config.favorito_remover_url.replace(
+              /0\/$/,
+              encodeURIComponent(item.favoritoId) + "/",
+            );
+            resposta = await fetch(url, {
+              method: "DELETE",
+              credentials: "same-origin",
+              headers: { "X-CSRFToken": csrf.value },
+            });
+            if (!resposta.ok) {
+              throw new Error("Não foi possível remover o acompanhamento.");
+            }
+            item.favoritado = false;
+            item.favoritoId = "";
+          } else {
+            resposta = await fetch(config.favoritos_url, {
+              method: "POST",
+              credentials: "same-origin",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrf.value,
+              },
+              body: JSON.stringify({ ocorrencia_id: Number(id) }),
+            });
+            if (!resposta.ok) {
+              throw new Error("Não foi possível acompanhar a ocorrência.");
+            }
+            const dados = await resposta.json();
+            item.favoritado = true;
+            item.favoritoId = String(dados.id);
+          }
+
+          definirOcorrenciaAcompanhada(item);
+          if (aviso) {
+            aviso.textContent = item.favoritado
+              ? "Você está acompanhando esta ocorrência."
+              : "Você deixou de acompanhar esta ocorrência.";
+          }
+        } catch (erro) {
+          if (aviso) {
+            aviso.textContent = erro.message;
+          }
+          console.error(erro);
+        } finally {
+          detalheAcompanhar.disabled = false;
+        }
       });
     }
 

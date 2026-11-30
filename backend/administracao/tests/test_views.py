@@ -99,9 +99,7 @@ class PainelEstruturaTests(TestCase):
                 self.assertIn(f'data-admin-painel="{aba}"', self.html)
 
     def test_apenas_aba_inicial_visivel(self) -> None:
-        self.assertNotRegex(
-            self.html, r'id="painel-relatorios"[^>]*\bhidden\b'
-        )
+        self.assertNotRegex(self.html, r'id="painel-relatorios"[^>]*\bhidden\b')
         for aba in ("configuracoes", "ocorrencias", "usuarios"):
             with self.subTest(aba=aba):
                 self.assertRegex(self.html, rf'id="painel-{aba}"[^>]*\bhidden\b')
@@ -492,9 +490,7 @@ class ConteudoDasAbasTests(TestCase):
         ):
             with self.subTest(trecho=trecho):
                 self.assertNotIn(trecho, painel_configuracoes)
-        self.assertNotRegex(
-            self.html, r'id="painel-configuracoes"[^>]*>\s*<form'
-        )
+        self.assertNotRegex(self.html, r'id="painel-configuracoes"[^>]*>\s*<form')
         self.assertNotContains(self.resposta, "integração com o backend")
 
     def test_configuracoes_tem_cadastro_edicao_e_validacao(self) -> None:
@@ -527,10 +523,7 @@ class ConteudoDasAbasTests(TestCase):
             "Nenhuma ocorrência para exibir.",
             "As ocorrências registradas aparecerão aqui.",
             "Tipos de ocorrência",
-            (
-                "Tipos disponíveis para registro, definidos no cadastro de "
-                "ocorrências."
-            ),
+            ("Tipos disponíveis para registro, definidos no cadastro de ocorrências."),
             "Disponível",
         ):
             with self.subTest(trecho=trecho):
@@ -772,7 +765,7 @@ class AdminJsTests(SimpleTestCase):
             "aria-selected",
             "hidden",
             "tabIndex",
-            "addEventListener(\"click\"",
+            'addEventListener("click"',
         ):
             with self.subTest(trecho=trecho):
                 self.assertIn(trecho, self.js)

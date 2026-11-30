@@ -25,9 +25,7 @@ class AutenticacaoUsuarioTests(TestCase):
         self.assertIsNone(usuario)
 
     def test_rejeita_email_inexistente(self) -> None:
-        usuario = authenticate(
-            username="inexistente@exemplo.com", password=self.senha
-        )
+        usuario = authenticate(username="inexistente@exemplo.com", password=self.senha)
 
         self.assertIsNone(usuario)
 

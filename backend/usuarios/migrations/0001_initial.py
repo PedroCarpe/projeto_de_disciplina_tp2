@@ -9,6 +9,7 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
+        ("ocorrencias", "0005_alter_ocorrencia_status"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
@@ -49,6 +50,48 @@ class Migration(migrations.Migration):
             options={
                 "verbose_name": "banimento de usuário",
                 "verbose_name_plural": "banimentos de usuários",
+            },
+        ),
+        migrations.CreateModel(
+            name="FavoritoOcorrencia",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("criado_em", models.DateTimeField(auto_now_add=True)),
+                (
+                    "ocorrencia",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="favoritado_por",
+                        to="ocorrencias.ocorrencia",
+                    ),
+                ),
+                (
+                    "usuario",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="favoritos_ocorrencias",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "verbose_name": "favorito de ocorrência",
+                "verbose_name_plural": "favoritos de ocorrências",
+                "ordering": ["-criado_em"],
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=("usuario", "ocorrencia"),
+                        name="unique_favorito_usuario_ocorrencia",
+                    )
+                ],
             },
         ),
     ]

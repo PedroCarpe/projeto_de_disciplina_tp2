@@ -1,4 +1,3 @@
-
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
 from django.test import TestCase
@@ -129,9 +128,7 @@ class FavoritoOcorrenciaModelTests(TestCase):
 
         self.ocorrencia.delete()
 
-        self.assertFalse(
-            FavoritoOcorrencia.objects.filter(pk=favorito.pk).exists()
-        )
+        self.assertFalse(FavoritoOcorrencia.objects.filter(pk=favorito.pk).exists())
 
     def test_fav_m07_exclui_favoritos_quando_usuario_e_excluido(
         self,
@@ -143,9 +140,7 @@ class FavoritoOcorrenciaModelTests(TestCase):
 
         self.usuario.delete()
 
-        self.assertFalse(
-            FavoritoOcorrencia.objects.filter(pk=favorito.pk).exists()
-        )
+        self.assertFalse(FavoritoOcorrencia.objects.filter(pk=favorito.pk).exists())
 
     def test_fav_m08_permite_consultar_favoritos_pelo_usuario(
         self,

@@ -2,6 +2,7 @@
 
 from django.db import migrations
 
+
 def popular_tipos_preferencia(apps, schema_editor):
     TipoPreferencia = apps.get_model(
         "usuarios",
@@ -23,12 +24,11 @@ def popular_tipos_preferencia(apps, schema_editor):
     ]
 
     for codigo, nome in tipos:
-        TipoPreferencia.objects.using(
-            schema_editor.connection.alias
-        ).update_or_create(
+        TipoPreferencia.objects.using(schema_editor.connection.alias).update_or_create(
             codigo=codigo,
             defaults={"nome": nome},
         )
+
 
 def remover_tipos_preferencia(apps, schema_editor):
     TipoPreferencia = apps.get_model(
@@ -50,16 +50,14 @@ def remover_tipos_preferencia(apps, schema_editor):
         "outros",
     ]
 
-    TipoPreferencia.objects.using(
-        schema_editor.connection.alias
-    ).filter(
+    TipoPreferencia.objects.using(schema_editor.connection.alias).filter(
         codigo__in=codigos,
     ).delete()
 
-class Migration(migrations.Migration):
 
+class Migration(migrations.Migration):
     dependencies = [
-        ('usuarios', '0003_preferencianotificacao'),
+        ("usuarios", "0003_preferencianotificacao"),
     ]
 
     operations = [

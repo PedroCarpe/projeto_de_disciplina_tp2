@@ -9,9 +9,9 @@ class Regiao(models.Model):
     atualizada_em = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['nome']
-        verbose_name = 'região administrativa'
-        verbose_name_plural = 'regiões administrativas'
+        ordering = ["nome"]
+        verbose_name = "região administrativa"
+        verbose_name_plural = "regiões administrativas"
 
     def __str__(self) -> str:
         return self.nome
@@ -21,5 +21,5 @@ class Regiao(models.Model):
         """Retorna a região configurada como cobertura inicial do sistema."""
         from django.conf import settings
 
-        codigo = getattr(settings, 'REGIAO_INICIAL_CODIGO', '')
+        codigo = getattr(settings, "REGIAO_INICIAL_CODIGO", "")
         return cls.objects.filter(codigo=codigo).first()

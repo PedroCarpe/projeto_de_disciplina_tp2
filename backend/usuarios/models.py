@@ -1,6 +1,6 @@
-
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class FavoritoOcorrencia(models.Model):
@@ -22,20 +22,17 @@ class FavoritoOcorrencia(models.Model):
 
     class Meta:
         ordering = ["-criado_em"]
-        verbose_name = "favorito de ocorrência"
-        verbose_name_plural = "favoritos de ocorrências"
+
         constraints = [
             models.UniqueConstraint(
                 fields=["usuario", "ocorrencia"],
                 name="unique_favorito_usuario_ocorrencia",
-            ),
+            )
         ]
 
     def __str__(self) -> str:
-        return (
-            f"{self.usuario} acompanha "
-            f"a ocorrência #{self.ocorrencia_id}"
-        )
+        return f"{self.usuario} acompanha a ocorrência #{self.ocorrencia_id}"
+
 
 class TipoPreferencia(models.Model):
     codigo = models.CharField(
@@ -52,6 +49,7 @@ class TipoPreferencia(models.Model):
 
     def __str__(self):
         return self.nome
+
 
 class PreferenciaNotificacao(models.Model):
     usuario = models.OneToOneField(
@@ -90,3 +88,68 @@ class PreferenciaNotificacao(models.Model):
 
     def __str__(self):
         return f"Preferências de {self.usuario.username}"
+
+
+class Notificacao(models.Model):
+    class Tipo(models.TextChoices):
+        STATUS = "status", "Alteração de status"
+        NOVA_OCORRENCIA = "nova_ocorrencia", "Nova ocorrência"
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notificacoes",
+    )
+
+    ocorrencia = models.ForeignKey(
+        "ocorrencias.Ocorrencia",
+        on_delete=models.CASCADE,
+        related_name="notificacoes",
+    )
+
+    tipo = models.CharField(
+        max_length=30,
+        choices=Tipo.choices,
+    )
+
+    mensagem = models.TextField()
+
+    lida = models.BooleanField(
+        default=False,
+    )
+
+    criada_em = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    lida_em = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        ordering = ["-criada_em", "-pk"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["usuario", "ocorrencia"],
+                condition=models.Q(tipo="nova_ocorrencia"),
+                name="unique_notificacao_nova_ocorrencia",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.usuario.username} - {self.get_tipo_display()}"
+
+    def marcar_como_lida(self):
+        Notificacao.objects.filter(
+            pk=self.pk,
+            lida=False,
+        ).update(
+            lida=True,
+            lida_em=timezone.now(),
+        )
+
+        self.refresh_from_db(
+            fields=["lida", "lida_em"],
+        )

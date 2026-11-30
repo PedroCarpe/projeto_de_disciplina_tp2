@@ -1,28 +1,25 @@
 import json
 
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
-from django.views.decorators.http import require_http_methods
-
-from usuarios.models import FavoritoOcorrencia
-
-from django.contrib.auth.decorators import login_required
-from django.http import HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.utils import timezone
+from django.views.decorators.http import (
+    require_GET,
+    require_http_methods,
+    require_POST,
+)
 
 from ocorrencias.models import Ocorrencia
 from regioes.models import Regiao
-
-from django.contrib.auth.decorators import login_required
-from django.db import transaction
-from django.http import JsonResponse
-from django.views.decorators.http import require_http_methods
-
-from regioes.models import Regiao
 from usuarios.models import (
+    FavoritoOcorrencia,
+    Notificacao,
     PreferenciaNotificacao,
     TipoPreferencia,
 )
+
 
 @login_required(login_url="login")
 def notificacoes_view(request: HttpRequest) -> HttpResponse:
@@ -62,10 +59,7 @@ def perfil_view(request: HttpRequest) -> HttpResponse:
                 f"{ocorrencia.regiao.nome} — "
                 f"{ocorrencia.localizacao.y:.5f}, {ocorrencia.localizacao.x:.5f}"
                 if ocorrencia.regiao
-                else (
-                    f"{ocorrencia.localizacao.y:.5f}, "
-                    f"{ocorrencia.localizacao.x:.5f}"
-                )
+                else (f"{ocorrencia.localizacao.y:.5f}, {ocorrencia.localizacao.x:.5f}")
             )
         else:
             localizacao = (
@@ -95,17 +89,15 @@ def perfil_view(request: HttpRequest) -> HttpResponse:
     )
 
 
-
 @login_required(login_url="login")
 @require_http_methods(["GET", "POST"])
 def favoritos_view(request: HttpRequest) -> JsonResponse:
     """Lista favoritos ou registra uma nova ocorrência acompanhada."""
 
     if request.method == "GET":
-        favoritos = (
-            FavoritoOcorrencia.objects.filter(usuario=request.user)
-            .select_related("ocorrencia", "ocorrencia__regiao")
-        )
+        favoritos = FavoritoOcorrencia.objects.filter(
+            usuario=request.user
+        ).select_related("ocorrencia", "ocorrencia__regiao")
 
         dados = [
             {
@@ -171,6 +163,7 @@ def favoritos_view(request: HttpRequest) -> JsonResponse:
         status=201 if criado else 200,
     )
 
+
 @login_required(login_url="login")
 @require_http_methods(["DELETE"])
 def favorito_remover_view(
@@ -213,6 +206,7 @@ def favorito_status_view(
         }
     )
 
+
 def serializar_preferencias(preferencia):
     return {
         "tipos": list(
@@ -232,6 +226,7 @@ def serializar_preferencias(preferencia):
         "notificar_tipos": preferencia.notificar_tipos,
         "notificar_regioes": preferencia.notificar_regioes,
     }
+
 
 def validar_preferencias(dados):
     if not isinstance(dados, dict):
@@ -256,9 +251,7 @@ def validar_preferencias(dados):
     # Validar os campos booleanos.
     for campo in campos_booleanos:
         if not isinstance(dados[campo], bool):
-            raise ValueError(
-                f"O campo '{campo}' deve ser booleano."
-            )
+            raise ValueError(f"O campo '{campo}' deve ser booleano.")
 
     tipos = dados["tipos"]
     regioes = dados["regioes"]
@@ -275,8 +268,7 @@ def validar_preferencias(dados):
         raise ValueError("O campo 'regioes' deve ser uma lista.")
 
     if not all(
-        type(regiao) is int and 0 < regiao <= 9223372036854775807
-        for regiao in regioes
+        type(regiao) is int and 0 < regiao <= 9223372036854775807 for regiao in regioes
     ):
         raise ValueError(
             "Os identificadores das regiões devem ser inteiros positivos válidos."
@@ -289,15 +281,10 @@ def validar_preferencias(dados):
         )
     )
 
-    codigos_encontrados = {
-        tipo.codigo
-        for tipo in tipos_encontrados
-    }
+    codigos_encontrados = {tipo.codigo for tipo in tipos_encontrados}
 
     if codigos_encontrados != set(tipos):
-        raise ValueError(
-            "Um ou mais tipos de ocorrência são inválidos."
-        )
+        raise ValueError("Um ou mais tipos de ocorrência são inválidos.")
 
     # Consultar as regiões no banco de dados.
     regioes_encontradas = list(
@@ -306,32 +293,24 @@ def validar_preferencias(dados):
         )
     )
 
-    ids_encontrados = {
-        regiao.pk
-        for regiao in regioes_encontradas
-    }
+    ids_encontrados = {regiao.pk for regiao in regioes_encontradas}
 
     if ids_encontrados != set(regioes):
-        raise ValueError(
-            "Uma ou mais regiões são inválidas."
-        )
+        raise ValueError("Uma ou mais regiões são inválidas.")
 
     return tipos_encontrados, regioes_encontradas
+
 
 @login_required(login_url="login")
 @require_http_methods(["GET", "POST"])
 def preferencias_view(request):
 
     if request.method == "GET":
-        preferencia, _ = (
-            PreferenciaNotificacao.objects.get_or_create(
-                usuario=request.user,
-            )
+        preferencia, _ = PreferenciaNotificacao.objects.get_or_create(
+            usuario=request.user,
         )
 
-        return JsonResponse(
-            serializar_preferencias(preferencia)
-        )
+        return JsonResponse(serializar_preferencias(preferencia))
 
     # Interpretar e validar os dados recebidos.
     try:
@@ -348,9 +327,7 @@ def preferencias_view(request):
     # Persistir as preferências de maneira atômica.
     with transaction.atomic():
         preferencia, _ = (
-            PreferenciaNotificacao.objects
-            .select_for_update()
-            .get_or_create(
+            PreferenciaNotificacao.objects.select_for_update().get_or_create(
                 usuario=request.user,
             )
         )
@@ -368,3 +345,80 @@ def preferencias_view(request):
         resposta = serializar_preferencias(preferencia)
 
     return JsonResponse(resposta)
+
+
+@login_required(login_url="login")
+@require_GET
+def alertas_view(request):
+    notificacoes = Notificacao.objects.filter(usuario=request.user)
+
+    lida = request.GET.get("lida")
+
+    if lida == "true":
+        notificacoes = notificacoes.filter(lida=True)
+    elif lida == "false":
+        notificacoes = notificacoes.filter(lida=False)
+    elif lida is not None:
+        return JsonResponse(
+            {"erro": "Filtro inválido."},
+            status=400,
+        )
+
+    dados = list(
+        notificacoes.values(
+            "id",
+            "ocorrencia_id",
+            "tipo",
+            "mensagem",
+            "lida",
+            "criada_em",
+            "lida_em",
+        )
+    )
+
+    return JsonResponse({"notificacoes": dados})
+
+
+@login_required(login_url="login")
+@require_POST
+def marcar_notificacao_lida_view(request, notificacao_id):
+    notificacao = get_object_or_404(
+        Notificacao,
+        pk=notificacao_id,
+        usuario=request.user,
+    )
+
+    notificacao.marcar_como_lida()
+
+    return JsonResponse(
+        {
+            "id": notificacao.pk,
+            "lida": notificacao.lida,
+            "lida_em": notificacao.lida_em,
+        }
+    )
+
+
+@login_required(login_url="login")
+@require_POST
+def marcar_todas_lidas_view(request):
+    quantidade = Notificacao.objects.filter(
+        usuario=request.user,
+        lida=False,
+    ).update(
+        lida=True,
+        lida_em=timezone.now(),
+    )
+
+    return JsonResponse({"marcadas": quantidade})
+
+
+@login_required(login_url="login")
+@require_GET
+def contagem_notificacoes_view(request):
+    quantidade = Notificacao.objects.filter(
+        usuario=request.user,
+        lida=False,
+    ).count()
+
+    return JsonResponse({"nao_lidas": quantidade})

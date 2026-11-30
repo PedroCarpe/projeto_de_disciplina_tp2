@@ -4,15 +4,22 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('ocorrencias', '0003_ocorrencia_regiao'),
+        ("ocorrencias", "0003_ocorrencia_regiao"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='ocorrencia',
-            name='status',
-            field=models.CharField(choices=[('pendente', 'Pendente'), ('em_andamento', 'Em andamento'), ('resolvida', 'Resolvida')], default='pendente', max_length=20),
+            model_name="ocorrencia",
+            name="status",
+            field=models.CharField(
+                choices=[
+                    ("pendente", "Pendente"),
+                    ("em_andamento", "Em andamento"),
+                    ("resolvida", "Resolvida"),
+                ],
+                default="pendente",
+                max_length=20,
+            ),
         ),
     ]

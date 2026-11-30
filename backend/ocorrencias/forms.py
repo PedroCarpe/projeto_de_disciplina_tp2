@@ -4,8 +4,9 @@ from django import forms
 from django.contrib.auth.models import AbstractBaseUser
 from django.contrib.gis.geos import Point
 
-from .models import Ocorrencia
 from regioes.models import Regiao
+
+from .models import Ocorrencia
 
 
 class OcorrenciaForm(forms.Form):
@@ -26,17 +27,19 @@ class OcorrenciaForm(forms.Form):
 
     def clean(self):
         dados = super().clean()
-        latitude = dados.get('latitude')
-        longitude = dados.get('longitude')
+        latitude = dados.get("latitude")
+        longitude = dados.get("longitude")
         if latitude is None or longitude is None:
             return dados
 
         ponto = Point(float(longitude), float(latitude), srid=4326)
         regiao = Regiao.objects.filter(limite__covers=ponto).first()
         if regiao is None:
-            self.add_error(None, 'A localização informada está fora das regiões atendidas.')
+            self.add_error(
+                None, "A localização informada está fora das regiões atendidas."
+            )
         else:
-            dados['regiao'] = regiao
+            dados["regiao"] = regiao
         return dados
 
     def save(self, usuario: AbstractBaseUser) -> Ocorrencia:
@@ -55,5 +58,5 @@ class OcorrenciaForm(forms.Form):
             tipo=dados["tipo"],
             descricao=dados["descricao"],
             localizacao=localizacao,
-            regiao=dados['regiao'],
+            regiao=dados["regiao"],
         )

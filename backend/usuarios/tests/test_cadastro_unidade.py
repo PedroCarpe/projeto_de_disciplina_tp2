@@ -52,9 +52,7 @@ class ValidarCadastroTests(TestCase):
             confirmacao="outraSenha123",
         )
 
-        self.assertEqual(
-            erros, {"email": "Este e-mail já está cadastrado."}
-        )
+        self.assertEqual(erros, {"email": "Este e-mail já está cadastrado."})
 
     def test_senha_com_menos_de_oito_caracteres_retorna_erro(self) -> None:
         erros = validar_cadastro(
@@ -64,9 +62,7 @@ class ValidarCadastroTests(TestCase):
             confirmacao="curta",
         )
 
-        self.assertEqual(
-            erros, {"senha": "A senha deve ter pelo menos 8 caracteres."}
-        )
+        self.assertEqual(erros, {"senha": "A senha deve ter pelo menos 8 caracteres."})
 
     def test_confirmacao_diferente_da_senha_retorna_erro(self) -> None:
         erros = validar_cadastro(

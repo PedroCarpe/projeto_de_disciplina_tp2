@@ -34,6 +34,7 @@ def ocorrencias_do_mapa() -> list[dict]:
         for ocorrencia in consulta
     ]
 
+
 def configuracao_mapa() -> dict:
     """Devolve a configuração pública do mapa com as ocorrências registradas."""
     padrao = settings.MAPA_PADRAO
@@ -162,20 +163,19 @@ def cadastro_view(request: HttpRequest) -> HttpResponse:
     }
     return render(request, "usuarios/cadastro.html", contexto)
 
+
 def estatisticas_view(request: HttpRequest) -> HttpResponse:
     """Renderiza as estatísticas filtradas por período, tipo e região."""
     filtros = request.GET
     erro = ""
     try:
         inicio = (
-        date.fromisoformat(filtros["data_inicio"])
-        if filtros.get("data_inicio")
-        else None
+            date.fromisoformat(filtros["data_inicio"])
+            if filtros.get("data_inicio")
+            else None
         )
         fim = (
-        date.fromisoformat(filtros["data_fim"])
-        if filtros.get("data_fim")
-        else None
+            date.fromisoformat(filtros["data_fim"]) if filtros.get("data_fim") else None
         )
     except ValueError:
         inicio = fim = None

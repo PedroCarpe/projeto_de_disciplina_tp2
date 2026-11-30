@@ -1,6 +1,7 @@
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
-from unittest.mock import patch
 
 from ocorrencias.forms import OcorrenciaForm
 from ocorrencias.models import Ocorrencia
@@ -38,19 +39,25 @@ class OcorrenciaFormSaveTests(TestCase):
         )
 
     def test_save_cria_ocorrencia_com_localizacao(self) -> None:
-        from regioes.models import Regiao
-        from django.contrib.gis.geos import GEOSGeometry, MultiPolygon
         import json
         from pathlib import Path
 
+        from django.contrib.gis.geos import GEOSGeometry, MultiPolygon
+
+        from regioes.models import Regiao
+
         dados_geojson = json.loads(
-            (Path(__file__).resolve().parents[2] / 'regioes/data/plano_piloto.geojson')
-            .read_text(encoding='utf-8')
+            (
+                Path(__file__).resolve().parents[2]
+                / "regioes/data/plano_piloto.geojson"
+            ).read_text(encoding="utf-8")
         )
-        limite = GEOSGeometry(json.dumps(dados_geojson['features'][0]['geometry']), srid=4326)
-        if limite.geom_type == 'Polygon':
+        limite = GEOSGeometry(
+            json.dumps(dados_geojson["features"][0]["geometry"]), srid=4326
+        )
+        if limite.geom_type == "Polygon":
             limite = MultiPolygon(limite, srid=4326)
-        Regiao.objects.create(codigo='RA-I', nome='Plano Piloto', limite=limite)
+        Regiao.objects.create(codigo="RA-I", nome="Plano Piloto", limite=limite)
         formulario = OcorrenciaForm(
             {
                 "tipo": "buraco",

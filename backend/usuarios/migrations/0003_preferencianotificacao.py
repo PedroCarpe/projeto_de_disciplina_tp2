@@ -6,25 +6,53 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('regioes', '0001_initial'),
-        ('usuarios', '0002_tipopreferencia'),
+        ("regioes", "0001_initial"),
+        ("usuarios", "0002_tipopreferencia"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='PreferenciaNotificacao',
+            name="PreferenciaNotificacao",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('todas_regioes', models.BooleanField(default=False)),
-                ('notificar_status', models.BooleanField(default=True)),
-                ('notificar_tipos', models.BooleanField(default=True)),
-                ('notificar_regioes', models.BooleanField(default=True)),
-                ('regioes', models.ManyToManyField(blank=True, related_name='preferencias_notificacao', to='regioes.regiao')),
-                ('tipos', models.ManyToManyField(blank=True, related_name='preferencias', to='usuarios.tipopreferencia')),
-                ('usuario', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='preferencia_notificacao', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("todas_regioes", models.BooleanField(default=False)),
+                ("notificar_status", models.BooleanField(default=True)),
+                ("notificar_tipos", models.BooleanField(default=True)),
+                ("notificar_regioes", models.BooleanField(default=True)),
+                (
+                    "regioes",
+                    models.ManyToManyField(
+                        blank=True,
+                        related_name="preferencias_notificacao",
+                        to="regioes.regiao",
+                    ),
+                ),
+                (
+                    "tipos",
+                    models.ManyToManyField(
+                        blank=True,
+                        related_name="preferencias",
+                        to="usuarios.tipopreferencia",
+                    ),
+                ),
+                (
+                    "usuario",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="preferencia_notificacao",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
     ]

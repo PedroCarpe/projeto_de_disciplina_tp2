@@ -1,0 +1,56 @@
+.form-row.field-limite,
+.form-row.field-geojson {
+  display: block;
+  max-width: none;
+}
+
+.field-limite .dj_map_wrapper {
+  width: 100%;
+  max-width: 1100px;
+}
+
+.field-limite .dj_map {
+  width: 100%;
+  height: min(68vh, 680px);
+  min-height: 440px;
+  overflow: hidden;
+  border: 1px solid #cbd5cc;
+  border-radius: 12px;
+  background: #eaf0eb;
+  box-shadow: 0 3px 12px rgb(29 52 39 / 10%);
+}
+
+.field-limite .regioes-leaflet-map {
+  z-index: 0;
+}
+
+.regioes-map-help {
+  margin: 8px 0 0;
+  color: #52645a;
+  font-size: 12px;
+}
+
+.regioes-leaflet-map .leaflet-control-attribution {
+  font-size: 10px;
+}
+
+.regioes-leaflet-map .leaflet-pm-toolbar .button-container a {
+  border-radius: 5px;
+}
+
+.field-limite .clear_features {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.field-geojson .help {
+  max-width: 760px;
+  color: #52645a;
+}
+
+@media (max-width: 767px) {
+  .field-limite .dj_map {
+    height: 55vh;
+    min-height: 320px;
+  }
+}

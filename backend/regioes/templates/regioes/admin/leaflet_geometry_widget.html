@@ -1,0 +1,14 @@
+{% load l10n %}
+<div class="dj_map_wrapper">
+  <div
+    id="{{ id }}_map"
+    class="dj_map regioes-leaflet-map"
+    data-geometry-field="{{ id }}"
+    data-default-lat="{{ default_lat|unlocalize }}"
+    data-default-lon="{{ default_lon|unlocalize }}"
+    data-default-zoom="{{ default_zoom|unlocalize }}"
+    aria-label="Mapa para visualizar e editar o limite da região"
+  ></div>
+  <textarea id="{{ id }}" name="{{ name }}" class="vSerializedField" hidden>{{ serialized }}</textarea>
+  <p class="regioes-map-help">Use as ferramentas do mapa para desenhar, ajustar ou remover o polígono.</p>
+</div>

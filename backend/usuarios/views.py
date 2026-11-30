@@ -23,11 +23,25 @@ from usuarios.models import (
 
 @login_required(login_url="login")
 def notificacoes_view(request: HttpRequest) -> HttpResponse:
-    """Exibe a central de alertas com os dados de referência do frontend."""
+    """Exibe as notificações do usuário e suas opções de preferência."""
+    notificacoes = Notificacao.objects.filter(usuario=request.user)
+    nao_lidas = notificacoes.filter(lida=False).count()
+    filtro = request.GET.get("lida", "todas")
+
+    if filtro == "true":
+        notificacoes = notificacoes.filter(lida=True)
+    elif filtro == "false":
+        notificacoes = notificacoes.filter(lida=False)
+    else:
+        filtro = "todas"
+
     return render(
         request,
         "usuarios/notificacoes.html",
         {
+            "notificacoes": notificacoes.select_related("ocorrencia__regiao"),
+            "nao_lidas": nao_lidas,
+            "filtro": filtro,
             "tipos": Ocorrencia.Tipo.choices,
             "regioes": Regiao.objects.order_by("nome"),
         },

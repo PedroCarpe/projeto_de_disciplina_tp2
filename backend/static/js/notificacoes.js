@@ -78,6 +78,35 @@
   );
   const todasRegioes = document.querySelector("[data-preferencia-todas-regioes]");
 
+  let marcandoLeitura = false;
+
+  async function marcarNotificacoesLidas(botao) {
+    if (marcandoLeitura) return;
+
+    const painel = botao.closest("#painel-notificacoes");
+    const status = painel.querySelector("[data-alertas-status]");
+    const token = painel.querySelector('[name="csrfmiddlewaretoken"]');
+    marcandoLeitura = true;
+    botao.disabled = true;
+    status.textContent = "Atualizando notificações...";
+
+    try {
+      const resposta = await fetch(botao.dataset.url, {
+        method: "POST",
+        headers: { "X-CSRFToken": token.value },
+      });
+      if (!resposta.ok || resposta.redirected) {
+        throw new Error("Falha ao atualizar notificações.");
+      }
+      window.location.reload();
+    } catch (erro) {
+      status.textContent = "Não foi possível atualizar as notificações.";
+      botao.disabled = false;
+      marcandoLeitura = false;
+      console.error(erro);
+    }
+  }
+
   document.addEventListener("click", function (evento) {
     const selecionar = evento.target.closest("[data-preferencias-tipos]");
     if (selecionar) {
@@ -88,21 +117,11 @@
       return;
     }
 
-    const marcarTodas = evento.target.closest("[data-alertas-marcar-todas]");
-    if (marcarTodas) {
-      registrar("marcarTodasLidas", { acao: "marcar-todas-lidas" });
-      return;
-    }
-
-    const marcarLida = evento.target.closest(
-      '[data-notificacao-acao="marcar-lida"]',
+    const botaoLeitura = evento.target.closest(
+      '[data-alertas-marcar-todas], [data-notificacao-acao="marcar-lida"]',
     );
-    if (marcarLida) {
-      const cartao = marcarLida.closest("[data-notificacao]");
-      registrar("marcarLida", {
-        acao: "marcar-lida",
-        notificacaoId: cartao ? cartao.dataset.notificacaoId : "",
-      });
+    if (botaoLeitura) {
+      marcarNotificacoesLidas(botaoLeitura);
       return;
     }
 

@@ -1,8 +1,10 @@
 from django.contrib.auth.decorators import login_required
+from django.db.models import Prefetch
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 
-from ocorrencias.models import Ocorrencia
+from ocorrencias.models import HistoricoStatusOcorrencia, Ocorrencia
+from ocorrencias.services import historico_status_para_exibicao
 from regioes.models import Regiao
 
 
@@ -25,6 +27,14 @@ def perfil_view(request: HttpRequest) -> HttpResponse:
     ocorrencias = (
         Ocorrencia.objects.filter(usuario=request.user)
         .select_related("regiao")
+        .prefetch_related(
+            Prefetch(
+                "mudancas_status",
+                queryset=HistoricoStatusOcorrencia.objects.order_by(
+                    "alterado_em", "pk"
+                ),
+            )
+        )
         .order_by("-criada_em")
     )
     icones = {
@@ -66,7 +76,7 @@ def perfil_view(request: HttpRequest) -> HttpResponse:
                 "registro": ocorrencia.criada_em.isoformat(),
                 "localizacao": localizacao,
                 "status": ocorrencia.get_status_display(),
-                "historico": [],
+                "historico": historico_status_para_exibicao(ocorrencia),
             }
         )
 

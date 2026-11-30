@@ -5,20 +5,31 @@ from django.contrib.auth import authenticate, login
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db.models import Count
+from django.db.models import Count, Prefetch
 from django.db.models.functions import TruncDate
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 
-from ocorrencias.models import Ocorrencia
+from ocorrencias.models import HistoricoStatusOcorrencia, Ocorrencia
+from ocorrencias.services import historico_status_para_exibicao
 from regioes.models import Regiao
 
 
 def ocorrencias_do_mapa() -> list[dict]:
     """Lista as ocorrências com localização no formato do home_mapa.js."""
     # shortcut: envia todas as ocorrências; limitar à área visível se o volume crescer.
-    consulta = Ocorrencia.objects.filter(localizacao__isnull=False).select_related(
-        "regiao"
+    consulta = (
+        Ocorrencia.objects.filter(localizacao__isnull=False)
+        .select_related("regiao")
+        .prefetch_related(
+            Prefetch(
+                "mudancas_status",
+                queryset=HistoricoStatusOcorrencia.objects.order_by(
+                    "alterado_em", "pk"
+                ),
+            )
+        )
     )
     return [
         {
@@ -30,6 +41,7 @@ def ocorrencias_do_mapa() -> list[dict]:
             "status": ocorrencia.get_status_display(),
             "bairro": ocorrencia.regiao.nome if ocorrencia.regiao else "",
             "descricao": ocorrencia.descricao,
+            "historico": historico_status_para_exibicao(ocorrencia),
         }
         for ocorrencia in consulta
     ]
@@ -73,8 +85,9 @@ def mapa_view(request: HttpRequest) -> HttpResponse:
 
 def login_view(request: HttpRequest) -> HttpResponse:
     """Autentica o usuário e renderiza a tela em caso de falha."""
+    next_url = (request.POST.get("next") or request.GET.get("next") or "").strip()
     if request.method != "POST":
-        return render(request, "usuarios/login.html")
+        return render(request, "usuarios/login.html", {"next_url": next_url})
 
     email = (request.POST.get("email") or "").strip()
     senha = request.POST.get("senha") or ""
@@ -82,12 +95,18 @@ def login_view(request: HttpRequest) -> HttpResponse:
 
     if usuario is not None:
         login(request, usuario)
+        if next_url and url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return redirect(next_url)
         return redirect("inicio")
 
     return render(
         request,
         "usuarios/login.html",
-        {"erro": "E-mail ou senha inválidos."},
+        {"erro": "E-mail ou senha inválidos.", "next_url": next_url},
     )
 
 

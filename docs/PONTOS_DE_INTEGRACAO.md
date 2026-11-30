@@ -102,19 +102,27 @@ Implementado:
 
 ## 6. Atualização de status e histórico
 
-**Backend disponível:** edição em `/admin/ocorrencias/...` (`RianRSM`).
-**Backend necessário no painel personalizado:** POST com CSRF, geração de
-histórico e notificação.
+O painel personalizado salva a mudança de status em
+`/administracao/ocorrencias/<id>/status/`, por POST com CSRF e permissão
+`ocorrencias.change_ocorrencia`.
 
 Implementado:
 
 - “Atualizar status” abre a edição quando resta uma ocorrência visível após
   filtro; caso contrário orienta a filtrar ou usar “Editar ocorrência”.
-- Modal `data-admin-ocorrencia-modal="editar"` pré-preenche tipo, status,
-  região e descrição reais.
-- Submit registra `atualizarOcorrencia` com `ocorrenciaId` e campos.
-- A caixa de detalhes do mapa já renderiza `historico` se o backend enviar;
-  hoje mostra apenas o estado vazio do componente.
+- O modal altera somente o status; tipo, região, descrição e usuário não são
+  editáveis pelo painel.
+- Após salvar, a tabela administrativa mostra o novo status e o perfil/mapa do
+  usuário o recebem do banco ao recarregar a página.
+- Cada transição real salva status anterior, novo status, data/hora e
+  administrador responsável na tabela `HistoricoStatusOcorrencia`, na mesma
+  transação da atualização. Reenviar o status atual não cria registro duplicado.
+- O perfil e a caixa de detalhes do mapa exibem as transições em ordem
+  cronológica, com data e hora. O histórico começa a ser registrado a partir
+  desta funcionalidade; mudanças anteriores não são reconstruídas.
+- O endpoint rejeita usuários sem permissão e valores de status inválidos.
+
+Ainda não há notificações automáticas para acompanhantes quando o status muda.
 
 ## 7. Banimento e reativação
 

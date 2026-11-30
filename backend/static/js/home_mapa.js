@@ -231,6 +231,19 @@
         : String(valor || "").trim();
     }
 
+    function formatarDataHora(valor) {
+      const data = parsearData(valor);
+      return data
+        ? new Intl.DateTimeFormat("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          }).format(data)
+        : String(valor || "").trim();
+    }
+
     function categoriaDe(item) {
       const chave = normalizarTexto(item.categoria);
       if (Object.prototype.hasOwnProperty.call(ICONES, chave)) {
@@ -429,7 +442,7 @@
         const data = document.createElement("time");
         data.className = "text-[0.6875rem] font-bold text-tinta";
         data.dateTime = String(registro.data || "");
-        data.textContent = registro.data ? formatarData(registro.data) : "";
+        data.textContent = registro.data ? formatarDataHora(registro.data) : "";
         cabecalho.appendChild(etiqueta);
         cabecalho.appendChild(data);
         linha.appendChild(cabecalho);

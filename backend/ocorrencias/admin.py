@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.http import HttpRequest
 
 from .models import Ocorrencia
+from .services import atualizar_status_ocorrencia
 
 
 @admin.register(Ocorrencia)
@@ -32,6 +33,18 @@ class OcorrenciaAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request: HttpRequest) -> bool:
         return False
+
+    def save_model(self, request, obj, form, change) -> None:
+        if change:
+            ocorrencia_atual = Ocorrencia.objects.get(pk=obj.pk)
+            atualizar_status_ocorrencia(
+                ocorrencia_atual,
+                obj.status,
+                request.user,
+            )
+            return
+
+        super().save_model(request, obj, form, change)
 
     def has_delete_permission(
         self, request: HttpRequest, obj: Ocorrencia | None = None

@@ -1000,7 +1000,7 @@ class MapaOcorrenciasTests(TestCase):
         regiao = Regiao.objects.create(
             codigo="RA-I", nome="Plano Piloto", limite=quadrado
         )
-        Ocorrencia.objects.create(
+        self.ocorrencia = Ocorrencia.objects.create(
             tipo="calcada",
             descricao="Calçada quebrada",
             usuario=usuario,
@@ -1027,4 +1027,48 @@ class MapaOcorrenciasTests(TestCase):
         self.assertEqual(item["bairro"], "Plano Piloto")
         self.assertEqual(item["descricao"], "Calçada quebrada")
         self.assertEqual(item["status"], "Em andamento")
+        self.assertEqual(item["historico"], [])
         datetime.fromisoformat(item["data"])  # quebra se a data não for ISO
+
+    def test_mapa_recebe_historico_de_mudancas_de_status(self) -> None:
+        admin = User.objects.create_superuser(
+            username="admin-mapa@exemplo.com",
+            email="admin-mapa@exemplo.com",
+            password="senhaSegura123",
+        )
+        self.client.force_login(admin)
+        resposta_admin = self.client.post(
+            reverse(
+                "administracao:atualizar_status_ocorrencia",
+                args=[self.ocorrencia.pk],
+            ),
+            {"status": Ocorrencia.Status.ABERTO},
+        )
+        self.assertEqual(resposta_admin.status_code, 200)
+        resposta_admin = self.client.post(
+            reverse(
+                "administracao:atualizar_status_ocorrencia",
+                args=[self.ocorrencia.pk],
+            ),
+            {"status": Ocorrencia.Status.RESOLVIDO},
+        )
+        self.assertEqual(resposta_admin.status_code, 200)
+
+        resposta = self.client.get(reverse("mapa"))
+        historico = resposta.context["mapa_config"]["ocorrencias"][0]["historico"]
+
+        self.assertEqual(len(historico), 2)
+        self.assertEqual(
+            [mudanca["status"] for mudanca in historico],
+            ["Aberto", "Resolvido"],
+        )
+        self.assertEqual(
+            historico[0]["nota"],
+            "Status alterado de Em andamento para Aberto.",
+        )
+        self.assertEqual(
+            historico[1]["nota"],
+            "Status alterado de Aberto para Resolvido.",
+        )
+        for mudanca in historico:
+            datetime.fromisoformat(mudanca["data"])

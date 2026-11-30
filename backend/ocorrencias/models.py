@@ -50,3 +50,38 @@ class Ocorrencia(models.Model):
 
     def __str__(self) -> str:
         return f'{self.get_tipo_display()} — {self.criada_em:%Y-%m-%d %H:%M}'
+
+
+class HistoricoStatusOcorrencia(models.Model):
+    ocorrencia = models.ForeignKey(
+        Ocorrencia,
+        on_delete=models.CASCADE,
+        related_name="mudancas_status",
+    )
+    status_anterior = models.CharField(
+        max_length=20,
+        choices=Ocorrencia.Status.choices,
+    )
+    status_novo = models.CharField(
+        max_length=20,
+        choices=Ocorrencia.Status.choices,
+    )
+    alterado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="mudancas_status_ocorrencias",
+    )
+    alterado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["alterado_em", "pk"]
+        verbose_name = "mudança de status de ocorrência"
+        verbose_name_plural = "históricos de status de ocorrências"
+
+    def __str__(self) -> str:
+        return (
+            f"{self.ocorrencia_id}: {self.get_status_anterior_display()} "
+            f"→ {self.get_status_novo_display()}"
+        )

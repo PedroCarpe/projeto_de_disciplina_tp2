@@ -1,10 +1,9 @@
 /*
  * Painel administrativo do Nossa Rua.
  *
- * Navegação por abas, filtros locais e modais para atualizar ocorrências,
- * cadastrar tipos e regiões, ativar contas e banir usuários. As solicitações
- * ficam em `window.NossaRua.acoesPendentes`, documentado em
- * docs/PONTOS_DE_INTEGRACAO.md, para serem concluídas no backend.
+ * Navegação por abas, filtros locais e modais administrativos. A alteração de
+ * status da ocorrência é persistida no backend; as demais ações pendentes
+ * ficam em `window.NossaRua.acoesPendentes`.
  */
 (function () {
   "use strict";
@@ -22,6 +21,11 @@
 
   function valor(campo) {
     return campo ? campo.value.trim() : "";
+  }
+
+  function csrfToken(form) {
+    const campo = form.querySelector('[name="csrfmiddlewaretoken"]');
+    return campo ? campo.value : "";
   }
 
   const abas = Array.from(
@@ -405,16 +409,27 @@
       descricao.textContent =
         dados.ocorrenciaDescricao || "Sem descrição informada.";
     }
+    const tipo = modal.querySelector("[data-admin-ocorrencia-tipo]");
+    if (tipo) {
+      tipo.textContent = dados.rotuloTipo || "Tipo não informado";
+    }
 
-    const valores = {
-      tipo: dados.ocorrenciaTipo || "",
-      status: dados.ocorrenciaStatus || "",
-      regiao: dados.ocorrenciaRegiao || "",
-      descricao: dados.ocorrenciaDescricao || "",
-    };
-    modal.querySelectorAll("[data-admin-ocorrencia-campo]").forEach(function (campo) {
-      campo.value = valores[campo.dataset.adminOcorrenciaCampo] || "";
-    });
+    const form = modal.querySelector('[data-admin-ocorrencia-form="editar"]');
+    if (form) {
+      form.dataset.statusUrl = botao ? botao.dataset.statusUrl || "" : "";
+      const campoStatus = form.querySelector(
+        '[data-admin-ocorrencia-campo="status"]',
+      );
+      if (campoStatus) {
+        campoStatus.value = dados.ocorrenciaStatus || "";
+      }
+      const statusFormulario = form.querySelector(
+        "[data-admin-ocorrencia-form-status]",
+      );
+      if (statusFormulario) {
+        statusFormulario.textContent = "";
+      }
+    }
     if (statusOcorrencias) {
       statusOcorrencias.textContent = "";
     }
@@ -657,25 +672,102 @@
     '[data-admin-ocorrencia-form="editar"]',
   );
   if (formOcorrencia) {
-    formOcorrencia.addEventListener("submit", function (evento) {
+    formOcorrencia.addEventListener("submit", async function (evento) {
       evento.preventDefault();
       const id = valor(formOcorrencia.querySelector("[data-admin-ocorrencia-id]"));
+      const campoStatus = formOcorrencia.querySelector(
+        '[data-admin-ocorrencia-campo="status"]',
+      );
+      const statusFormulario = formOcorrencia.querySelector(
+        "[data-admin-ocorrencia-form-status]",
+      );
       if (!id) {
-        if (statusOcorrencias) {
-          statusOcorrencias.textContent =
+        if (statusFormulario) {
+          statusFormulario.textContent =
             "Selecione uma ocorrência na tabela antes de continuar.";
         }
         return;
       }
-      const dados = { acao: "editar-ocorrencia", ocorrenciaId: id };
-      formOcorrencia
-        .querySelectorAll("[data-admin-ocorrencia-campo]")
-        .forEach(function (campo) {
-          dados[campo.dataset.adminOcorrenciaCampo] = campo.value;
+      if (!campoStatus || !formOcorrencia.dataset.statusUrl) {
+        if (statusFormulario) {
+          statusFormulario.textContent =
+            "Não foi possível identificar a ocorrência. Feche e abra a edição novamente.";
+        }
+        return;
+      }
+
+      const botaoSalvar = formOcorrencia.querySelector('[type="submit"]');
+      if (botaoSalvar) {
+        botaoSalvar.disabled = true;
+      }
+      if (statusFormulario) {
+        statusFormulario.textContent = "";
+      }
+
+      try {
+        const tokenCsrf = csrfToken(formOcorrencia);
+        const resposta = await fetch(formOcorrencia.dataset.statusUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-CSRFToken": tokenCsrf,
+          },
+          body: new URLSearchParams({
+            status: campoStatus.value,
+            csrfmiddlewaretoken: tokenCsrf,
+          }),
+          credentials: "same-origin",
         });
-      registrar("atualizarOcorrencia", dados);
-      if (statusOcorrencias) {
-        statusOcorrencias.textContent = "";
+        const respostaTexto = await resposta.text();
+        let dados;
+        try {
+          dados = JSON.parse(respostaTexto);
+        } catch (erro) {
+          if (resposta.status === 403) {
+            throw new Error(
+              "Sua sessão expirou ou não permite essa alteração. Atualize a página e tente novamente.",
+            );
+          }
+          throw new Error(
+            "O servidor não retornou uma resposta válida. Tente novamente.",
+          );
+        }
+        if (!resposta.ok) {
+          throw new Error(
+            dados.detail || "Não foi possível atualizar o status.",
+          );
+        }
+
+        const linha = linhasOcorrencias.find(function (item) {
+          return item.dataset.ocorrenciaId === String(dados.id);
+        });
+        if (linha) {
+          linha.dataset.status = dados.status;
+          linha.dataset.ocorrenciaStatus = dados.status;
+          linha.dataset.rotuloStatus = dados.status_display;
+          const etiqueta = linha.querySelector(
+            "[data-admin-ocorrencia-status-label]",
+          );
+          if (etiqueta) {
+            etiqueta.textContent = dados.status_display;
+          }
+        }
+        filtrarOcorrencias();
+        if (statusOcorrencias) {
+          statusOcorrencias.textContent = "Status atualizado com sucesso.";
+        }
+        fecharModal(true);
+      } catch (erro) {
+        if (statusFormulario) {
+          statusFormulario.textContent =
+            erro instanceof Error
+              ? erro.message
+              : "Não foi possível atualizar o status. Tente novamente.";
+        }
+      } finally {
+        if (botaoSalvar) {
+          botaoSalvar.disabled = false;
+        }
       }
     });
   }

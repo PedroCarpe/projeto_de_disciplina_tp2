@@ -43,6 +43,9 @@
 
       <form method="post" class="formulario">
         {% csrf_token %}
+        {% if next_url %}
+          <input type="hidden" name="next" value="{{ next_url }}" />
+        {% endif %}
 
         <div class="campo">
           <label class="campo__etiqueta" for="id_email">E-mail</label>

@@ -184,30 +184,24 @@ quatro abas internas — não são quatro páginas:
 |---|---|---|
 | Relatórios | `administracao/includes/relatorios.html` | Indicadores de uso do sistema com valor `—` e legenda `Sem dados`, estado vazio e exportação desabilitada |
 | Configurações | `administracao/includes/configuracoes.html` | Somente gestão de áreas atendidas: cadastro, limites geográficos/coordenadas GPS, edição e remoção, com ações desabilitadas |
-| Ocorrências | `administracao/includes/ocorrencias.html` | Gerenciar ocorrências (listagem, filtros, detalhes e atualização de status) e gerenciar tipos de ocorrência, com tabelas vazias e ações desabilitadas |
+| Ocorrências | `administracao/includes/ocorrencias.html` | Lista ocorrências reais; administradores autorizados podem alterar somente o status |
 | Usuários | `administracao/includes/usuarios.html` | Tabela vazia e aviso de que nenhuma conta é alterada |
 
-A aba de ocorrências tem duas seções: **Gerenciar ocorrências** traz filtros de busca, tipo e
-status, legenda `Pendente`/`Em andamento`/`Resolvida`, tabela com coluna de ações, **Ver detalhes** e
-**Atualizar status**; **Tipos de ocorrência** traz cadastro, edição e desativação de categorias como
-buracos, iluminação pública e descarte irregular de lixo. A aba de configurações ficou apenas com
-**Áreas atendidas**: cadastro de nova área, limites geográficos e coordenadas GPS, edição e remoção.
-Todas usam estados vazios e botões `disabled`; nenhum dado é cadastrado.
+A aba de ocorrências tem duas seções: **Gerenciar ocorrências** lista dados do banco e o modal de
+edição permite somente alterar o status; **Tipos de ocorrência** ainda é uma seção visual. A aba de
+configurações lista regiões reais, enquanto as ações de cadastro e edição permanecem sem
+persistência.
 
-A view é deliberadamente mínima: `@login_required(login_url="login")` encaminha o visitante ao
-login existente com `?next=/administracao/`; em seguida, `is_staff` provisório devolve um simples
-`HttpResponseForbidden` (HTTP 403) ao usuário comum — sem template customizado, contexto extra
-ou constantes em `views.py`. Quando houver modelo de perfis no backend, essa checagem deve ser
-substituída pela autorização definitiva. O `/admin/` nativo do Django continua intacto e não foi
-confundido com este painel. Os status provisórios são textos fixos no próprio template.
+O acesso ao painel exige `is_staff`; a atualização de status também exige a permissão
+`ocorrencias.change_ocorrencia` e aceita somente POST com CSRF. O endpoint salva apenas o status
+e, quando ele realmente muda, registra atomicamente o status anterior/novo, data/hora e
+administrador responsável em `HistoricoStatusOcorrencia`. O `/admin/` nativo do Django também
+registra as mudanças feitas por lá. O perfil e o mapa leem status e histórico do banco ao
+recarregar; transições anteriores à implantação do histórico não são reconstruídas.
 
-`static/js/admin.js` é a única ilha nova e faz só o necessário: alterna `aria-selected`,
-`hidden` e `tabIndex` no clique da aba e troca as classes visuais da aba ativa
-(`bg-verde-escuro`/`text-white`) e das inativas (`bg-white`/`text-verde-escuro`). Não há
-navegação por teclado, API pública, `fetch`,
-`XMLHttpRequest`, `localStorage`, `sessionStorage`, `POST` nem submissão de formulário: clicar em
-“Exportar relatório”, “Salvar alterações”, “Atualizar status” ou “Bloquear usuário” não executa
-ação alguma, pois os botões usam `disabled` nativo.
+`static/js/admin.js` gerencia as abas e envia a alteração de status por `fetch` com CSRF; após a
+resposta bem-sucedida, atualiza a tabela e informa o resultado. Outras ações do painel — como
+gerenciar tipos, regiões, usuários e relatórios — ainda não são persistidas.
 
 Na tela principal (`/`), o cabeçalho do usuário autenticado mostra o botão **Administração**
 somente quando `user.is_staff`, apontando para `{% url 'administracao:painel' %}`. Visitantes e
@@ -274,30 +268,26 @@ visitante e 1 para autenticado, e `HomeAlertasTests` e `HomeVinculoAdministracao
 incorporadas. O link do login voltou a ser removido conforme esta feature. Com a tela de
 estatísticas já implementada, o cartão da home passou a redirecionar para `/estatisticas/`.
 
-## 13. Perfil do usuário (`/perfil/`) — apenas frontend
+## 13. Perfil do usuário (`/perfil/`)
 
 A rota `perfil` e `perfil_view` em `usuarios/views.py` apenas renderizam
 `usuarios/perfil.html`; a view não consulta modelos, não grava dados e não altera autenticação.
 O acesso reutiliza o mesmo `@login_required(login_url="login")` das notificações. A home
 autenticada ganhou um link **Perfil** para tornar a tela alcançável pela navegação existente.
 
-A página apresenta cabeçalho com avatar de iniciais, nome, e-mail e data de ingresso do
-próprio `request.user`; quatro indicadores (total, pendentes, em andamento e resolvidas);
-busca, filtros de status/tipo/período e ordenação por data; cartões de ocorrência com ícone,
-descrição, registro, localização, status e última atualização; e um diálogo de detalhes com
-descrição completa e linha do tempo. Os estados vazios (sem ocorrências e sem resultados) já
-existem no HTML e são alternados pelo JavaScript.
+O perfil lista as ocorrências reais do usuário autenticado. Cada cartão mostra dados da
+ocorrência e status atual; o diálogo de detalhes inclui a linha do tempo das mudanças de status
+registradas, com data/hora. Busca, filtros, ordenação e estados vazios são tratados pelo
+JavaScript.
 
-`static/js/perfil.js` concentra os dados de demonstração em `DADOS_FICTICIOS` e faz apenas
-filtragem, ordenação, renderização e abertura/fechamento acessível do diálogo (foco, `Escape`
-e `Tab`). Não há `fetch`, `POST`, `localStorage` nem persistência. Para integração futura,
-basta substituir a constante ou chamar `window.NossaRua.perfil.atualizarOcorrencias(lista)`
-com o contrato de ocorrência já documentado no cabeçalho do script.
+`static/js/perfil.js` faz filtragem, ordenação, renderização e abertura/fechamento acessível do
+diálogo (foco, `Escape` e `Tab`); os dados vêm da view Django. A página não faz gravações nem
+usa `fetch` ou `localStorage`.
 
 Os testes em `usuarios/tests/test_perfil.py` cobrem acesso, includes, indicadores, filtros,
 estados vazios, links de configuração e a natureza apenas visual do JavaScript.
 
 **Pendências de integração:** o fim da página traz um único atalho, **Abrir configurações**,
 que reaproveita `/notificacoes/` enquanto não existe uma rota própria de configurações; editar
-perfil permanece desabilitado no cabeçalho; os indicadores, a lista e o histórico ainda são
-fictícios e devem vir do backend quando a listagem por usuário for integrada.
+perfil permanece desabilitado no cabeçalho. O histórico registra mudanças a partir da implantação
+desta funcionalidade, sem reconstruir transições antigas.

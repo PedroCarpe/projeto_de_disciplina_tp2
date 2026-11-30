@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
-from ocorrencias.models import Ocorrencia
+from ocorrencias.models import HistoricoStatusOcorrencia, Ocorrencia
 
 URL_PERFIL = reverse("perfil")
 
@@ -216,6 +216,12 @@ class PerfilOcorrenciasTests(TestCase):
             },
         )
         self.assertEqual(resposta_admin.status_code, 302)
+        self.assertEqual(
+            HistoricoStatusOcorrencia.objects.get(
+                ocorrencia=self.ocorrencia
+            ).status_novo,
+            Ocorrencia.Status.EM_ANDAMENTO,
+        )
 
         self.client.force_login(self.usuario)
         resposta_perfil = self.client.get(URL_PERFIL)
@@ -223,6 +229,40 @@ class PerfilOcorrenciasTests(TestCase):
         self.assertEqual(
             resposta_perfil.context["ocorrencias_perfil"][0]["status"],
             "Em andamento",
+        )
+        historico = resposta_perfil.context["ocorrencias_perfil"][0]["historico"]
+        self.assertEqual(len(historico), 1)
+        self.assertEqual(historico[0]["status"], "Em andamento")
+        self.assertEqual(
+            historico[0]["nota"],
+            "Status alterado de Aberto para Em andamento.",
+        )
+        self.assertTrue(historico[0]["data"])
+
+    def test_usuario_ve_status_atualizado_pelo_painel_administrativo(self) -> None:
+        self.client.force_login(self.admin)
+        resposta_admin = self.client.post(
+            reverse(
+                "administracao:atualizar_status_ocorrencia",
+                args=[self.ocorrencia.pk],
+            ),
+            {"status": Ocorrencia.Status.RESOLVIDO},
+        )
+        self.assertEqual(resposta_admin.status_code, 200)
+
+        self.client.force_login(self.usuario)
+        resposta_perfil = self.client.get(URL_PERFIL)
+
+        self.assertEqual(
+            resposta_perfil.context["ocorrencias_perfil"][0]["status"],
+            "Resolvido",
+        )
+        self.assertContains(resposta_perfil, "Resolvido")
+        historico = resposta_perfil.context["ocorrencias_perfil"][0]["historico"]
+        self.assertEqual(historico[0]["status"], "Resolvido")
+        self.assertEqual(
+            historico[0]["nota"],
+            "Status alterado de Aberto para Resolvido.",
         )
 
 

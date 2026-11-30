@@ -81,11 +81,11 @@
               <td class="px-4 py-3 text-[0.8125rem] font-semibold text-tinta">{{ ocorrencia.descricao|truncatechars:60|default:"Sem descrição informada." }}</td>
               <td class="px-4 py-3 text-[0.8125rem] text-[#67756c]">{{ ocorrencia.get_tipo_display }}</td>
               <td class="px-4 py-3 text-[0.8125rem] text-[#67756c]">{{ ocorrencia.regiao.nome|default:"—" }}</td>
-              <td class="px-4 py-3 text-[0.8125rem] font-bold text-verde-escuro">{{ ocorrencia.get_status_display }}</td>
+              <td data-admin-ocorrencia-status-label class="px-4 py-3 text-[0.8125rem] font-bold text-verde-escuro">{{ ocorrencia.get_status_display }}</td>
               <td class="px-4 py-3 text-[0.8125rem] text-[#67756c]">{{ ocorrencia.criada_em|date:"d/m/Y H:i" }}</td>
               <td class="px-4 py-3 text-[0.8125rem]">
                 {% if perms.ocorrencias.change_ocorrencia %}
-                  <button type="button" data-admin-ocorrencia-acao="editar" data-ocorrencia-id="{{ ocorrencia.pk }}" class="font-extrabold text-verde underline decoration-verde/30 underline-offset-4 hover:decoration-verde focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Editar ocorrência</button>
+                  <button type="button" data-admin-ocorrencia-acao="editar" data-ocorrencia-id="{{ ocorrencia.pk }}" data-status-url="{% url 'administracao:atualizar_status_ocorrencia' ocorrencia.pk %}" class="font-extrabold text-verde underline decoration-verde/30 underline-offset-4 hover:decoration-verde focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Editar status</button>
                 {% else %}
                   <span class="text-[#879389]">Somente leitura</span>
                 {% endif %}
@@ -112,37 +112,27 @@
     <p data-admin-ocorrencias-vazio class="mb-0 mt-3 text-[0.75rem] text-[#879389]" hidden>Nenhuma ocorrência com esses filtros.</p>
   </section>
 
-  <div data-admin-ocorrencia-modal="editar" hidden role="dialog" aria-modal="true" aria-labelledby="admin-ocorrencia-editar-titulo" aria-describedby="admin-ocorrencia-editar-aviso" tabindex="-1" class="perfil-modal fixed inset-0 z-50 flex items-end justify-center bg-[#26323b]/50 p-4 sm:items-center">
+  <div data-admin-ocorrencia-modal="editar" hidden role="dialog" aria-modal="true" aria-labelledby="admin-ocorrencia-editar-titulo" tabindex="-1" class="perfil-modal fixed inset-0 z-50 flex items-end justify-center bg-[#26323b]/50 p-4 sm:items-center">
     <div class="perfil-modal__cartao max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[1.25rem] border border-borda bg-white p-5 shadow-[0_22px_60px_rgba(38,50,59,0.18)] sm:p-6">
       <div class="flex items-start justify-between gap-4">
         <div>
           <p class="home__eyebrow mb-2 mt-0 text-[0.625rem]">AÇÃO ADMINISTRATIVA</p>
-          <h3 id="admin-ocorrencia-editar-titulo" class="m-0 text-xl font-extrabold tracking-[-0.03em] text-tinta">Editar ocorrência</h3>
+          <h3 id="admin-ocorrencia-editar-titulo" class="m-0 text-xl font-extrabold tracking-[-0.03em] text-tinta">Atualizar status da ocorrência</h3>
         </div>
         <button type="button" data-admin-ocorrencia-fechar aria-label="Fechar edição" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-borda bg-white text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
       </div>
 
-      <p class="mb-0 mt-5 text-[0.8125rem] leading-relaxed text-[#67756c]">
-        Ocorrência selecionada: <strong data-admin-ocorrencia-descricao class="font-extrabold text-tinta"></strong>
-        <span class="block text-[0.6875rem] text-[#879389]">ID <span data-admin-ocorrencia-id-exibicao></span></span>
-      </p>
-      <p id="admin-ocorrencia-editar-aviso" class="mb-0 mt-3 rounded-xl border border-borda bg-[#fdfcf9] px-4 py-3 text-[0.75rem] leading-relaxed text-[#67756c]">
-        Atualize os campos abaixo para manter as informações da ocorrência.
-      </p>
-
+      <div class="mb-0 mt-5 text-[0.8125rem] leading-relaxed text-[#67756c]">
+        <p class="mb-1">Tipo: <strong data-admin-ocorrencia-tipo class="font-extrabold text-tinta"></strong></p>
+        <p class="mb-1">Descrição:</p>
+        <p data-admin-ocorrencia-descricao class="mb-0 whitespace-pre-line font-semibold text-tinta"></p>
+        <span class="mt-1 block text-[0.6875rem] text-[#879389]">ID <span data-admin-ocorrencia-id-exibicao></span></span>
+      </div>
       <form data-admin-ocorrencia-form="editar" novalidate class="m-0 mt-5 flex flex-col gap-4">
         <input type="hidden" name="id" data-admin-ocorrencia-id value="" />
-
-        <div class="flex flex-col gap-2">
-          <label for="admin-ocorrencia-tipo" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Tipo</label>
-          <select id="admin-ocorrencia-tipo" name="tipo" data-admin-ocorrencia-campo="tipo" class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70">
-            {% for valor, rotulo in tipos %}
-              <option value="{{ valor }}">{{ rotulo }}</option>
-            {% endfor %}
-          </select>
-        </div>
+        {% csrf_token %}
 
         <div class="flex flex-col gap-2">
           <label for="admin-ocorrencia-status" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Status</label>
@@ -152,25 +142,11 @@
             {% endfor %}
           </select>
         </div>
-
-        <div class="flex flex-col gap-2">
-          <label for="admin-ocorrencia-regiao" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Região</label>
-          <select id="admin-ocorrencia-regiao" name="regiao" data-admin-ocorrencia-campo="regiao" class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70">
-            <option value="">Sem região</option>
-            {% for regiao in regioes %}
-              <option value="{{ regiao.pk }}">{{ regiao.nome }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="flex flex-col gap-2">
-          <label for="admin-ocorrencia-descricao-campo" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Descrição</label>
-          <textarea id="admin-ocorrencia-descricao-campo" name="descricao" data-admin-ocorrencia-campo="descricao" rows="3" class="w-full rounded-xl border border-borda bg-white px-3.5 py-3 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70"></textarea>
-        </div>
+        <p data-admin-ocorrencia-form-status role="status" aria-live="polite" class="mb-0 text-[0.75rem] font-semibold text-[#67756c]"></p>
 
         <div class="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" data-admin-ocorrencia-fechar class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl border border-borda bg-white px-4 text-[0.75rem] font-extrabold text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Cancelar</button>
-          <button type="submit" class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl bg-verde-escuro px-4 text-[0.75rem] font-extrabold text-white transition hover:bg-[#173e31] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde-escuro">Atualizar ocorrência</button>
+          <button type="submit" class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl bg-verde-escuro px-4 text-[0.75rem] font-extrabold text-white transition hover:bg-[#173e31] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde-escuro">Salvar status</button>
         </div>
       </form>
     </div>

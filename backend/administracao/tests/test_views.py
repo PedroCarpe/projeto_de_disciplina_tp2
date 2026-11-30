@@ -3,8 +3,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from django.contrib.auth.models import User
-from django.test import SimpleTestCase, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
+
+from ocorrencias.models import HistoricoStatusOcorrencia, Ocorrencia
 
 
 class PainelAcessoTests(TestCase):
@@ -107,6 +109,7 @@ class PainelEstruturaTests(TestCase):
         self.assertTemplateUsed(self.resposta, "includes/logo.html")
         self.assertContains(self.resposta, "Nossa Rua.")
         self.assertContains(self.resposta, "static/js/admin.js")
+        self.assertContains(self.resposta, "js/admin.js?v=2")
         self.assertContains(self.resposta, "defer")
         self.assertNotContains(self.resposta, "leaflet")
 
@@ -135,6 +138,141 @@ class PainelEstruturaTests(TestCase):
         self.assertContains(self.resposta, f'href="{reverse("inicio")}"')
         self.assertContains(self.resposta, "Voltar ao início")
         self.assertContains(self.resposta, "Sair")
+
+
+class AtualizacaoStatusOcorrenciaTests(TestCase):
+    def setUp(self) -> None:
+        self.admin = User.objects.create_superuser(
+            username="admin-status@exemplo.com",
+            email="admin-status@exemplo.com",
+            password="senha123",
+        )
+        self.usuario = User.objects.create_user(
+            username="morador@exemplo.com",
+            email="morador@exemplo.com",
+            password="senha123",
+        )
+        self.ocorrencia = Ocorrencia.objects.create(
+            usuario=self.usuario,
+            tipo=Ocorrencia.Tipo.BURACO,
+            status=Ocorrencia.Status.ABERTO,
+            descricao="Buraco perto da escola",
+        )
+        self.url = reverse(
+            "administracao:atualizar_status_ocorrencia",
+            args=[self.ocorrencia.pk],
+        )
+
+    def test_admin_atualiza_somente_status_da_ocorrencia(self) -> None:
+        self.client.force_login(self.admin)
+
+        resposta = self.client.post(
+            self.url,
+            {"status": "em_andamento", "descricao": "Texto que deve ser ignorado"},
+        )
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(
+            resposta.json(),
+            {
+                "id": self.ocorrencia.pk,
+                "status": "em_andamento",
+                "status_display": "Em andamento",
+            },
+        )
+        self.ocorrencia.refresh_from_db()
+        self.assertEqual(self.ocorrencia.status, "em_andamento")
+        self.assertEqual(self.ocorrencia.descricao, "Buraco perto da escola")
+        self.assertEqual(self.ocorrencia.tipo, "buraco")
+        mudanca = HistoricoStatusOcorrencia.objects.get(
+            ocorrencia=self.ocorrencia
+        )
+        self.assertEqual(mudanca.status_anterior, Ocorrencia.Status.ABERTO)
+        self.assertEqual(mudanca.status_novo, Ocorrencia.Status.EM_ANDAMENTO)
+        self.assertEqual(mudanca.alterado_por, self.admin)
+        self.assertIsNotNone(mudanca.alterado_em)
+
+    def test_status_igual_ao_atual_nao_cria_mudanca_duplicada(self) -> None:
+        self.client.force_login(self.admin)
+
+        for _ in range(2):
+            resposta = self.client.post(self.url, {"status": "aberto"})
+            self.assertEqual(resposta.status_code, 200)
+
+        self.assertFalse(
+            HistoricoStatusOcorrencia.objects.filter(
+                ocorrencia=self.ocorrencia
+            ).exists()
+        )
+
+    def test_atualizacao_funciona_com_validacao_csrf_ativada(self) -> None:
+        cliente = Client(enforce_csrf_checks=True)
+        cliente.force_login(self.admin)
+        pagina = cliente.get(reverse("administracao:painel"))
+        token = re.search(
+            r'name="csrfmiddlewaretoken" value="([^"]+)"',
+            pagina.content.decode(),
+        )
+        self.assertIsNotNone(token)
+
+        resposta = cliente.post(
+            self.url,
+            {
+                "status": "resolvido",
+                "csrfmiddlewaretoken": token.group(1),
+            },
+            HTTP_X_CSRFTOKEN=token.group(1),
+        )
+
+        self.assertEqual(resposta.status_code, 200)
+        self.ocorrencia.refresh_from_db()
+        self.assertEqual(self.ocorrencia.status, "resolvido")
+        self.assertEqual(
+            HistoricoStatusOcorrencia.objects.get(
+                ocorrencia=self.ocorrencia
+            ).status_novo,
+            Ocorrencia.Status.RESOLVIDO,
+        )
+
+    def test_status_invalido_nao_altera_ocorrencia(self) -> None:
+        self.client.force_login(self.admin)
+
+        resposta = self.client.post(self.url, {"status": "cancelado"})
+
+        self.assertEqual(resposta.status_code, 400)
+        self.ocorrencia.refresh_from_db()
+        self.assertEqual(self.ocorrencia.status, "aberto")
+
+    def test_usuario_staff_sem_permissao_nao_pode_alterar_status(self) -> None:
+        staff_sem_permissao = User.objects.create_user(
+            username="staff@exemplo.com",
+            email="staff@exemplo.com",
+            password="senha123",
+            is_staff=True,
+        )
+        self.client.force_login(staff_sem_permissao)
+
+        resposta = self.client.post(
+            self.url,
+            {"status": "resolvido"},
+        )
+
+        self.assertEqual(resposta.status_code, 403)
+        self.ocorrencia.refresh_from_db()
+        self.assertEqual(self.ocorrencia.status, "aberto")
+
+    def test_ocorrencia_inexistente_retorna_404(self) -> None:
+        self.client.force_login(self.admin)
+
+        resposta = self.client.post(
+            reverse(
+                "administracao:atualizar_status_ocorrencia",
+                args=[999999],
+            ),
+            {"status": "resolvido"},
+        )
+
+        self.assertEqual(resposta.status_code, 404)
 
 
 class ConteudoDasAbasTests(TestCase):
@@ -287,6 +425,14 @@ class ConteudoDasAbasTests(TestCase):
         self.assertIn(f'data-ocorrencia-id="{ocorrencia.pk}"', html)
         self.assertIn('data-ocorrencia-tipo="buraco"', html)
         self.assertIn('data-ocorrencia-status="em_andamento"', html)
+        url_status = reverse(
+            "administracao:atualizar_status_ocorrencia",
+            args=[ocorrencia.pk],
+        )
+        self.assertIn(
+            f'data-status-url="{url_status}"',
+            html,
+        )
         self.assertNotIn('href="/admin/', html)
         self.assertNotContains(resposta, "Nenhuma ocorrência para exibir.")
 
@@ -297,23 +443,25 @@ class ConteudoDasAbasTests(TestCase):
         self.assertIn('data-admin-ocorrencia-modal="editar"', html)
         self.assertIn('role="dialog"', html)
         self.assertIn('aria-modal="true"', html)
-        self.assertIn("Editar ocorrência", html)
-        self.assertIn("Atualize os campos abaixo", html)
+        self.assertIn("Atualizar status da ocorrência", html)
+        self.assertNotContains(self.resposta, "Altere somente o status.")
+        self.assertIn("data-admin-ocorrencia-tipo", html)
+        self.assertIn("Descrição:", html)
         self.assertNotIn('href="/admin/', html)
 
         inicio = html.index('data-admin-ocorrencia-modal="editar"')
         fim = html.index("ocorrencias-tipos-titulo", inicio)
         modal = html[inicio:fim]
         self.assertNotIn("action=", modal)
-        for campo in ("tipo", "status", "regiao", "descricao"):
-            with self.subTest(campo=campo):
-                self.assertIn(f'data-admin-ocorrencia-campo="{campo}"', modal)
-        for valor, rotulo in Ocorrencia.Tipo.choices:
-            with self.subTest(tipo=valor):
-                self.assertIn(f'value="{valor}"', modal)
-                self.assertIn(rotulo, modal)
+        self.assertIn('data-admin-ocorrencia-campo="status"', modal)
+        for campo in ("tipo", "regiao", "descricao"):
+            self.assertNotIn(f'data-admin-ocorrencia-campo="{campo}"', modal)
+        for valor, rotulo in Ocorrencia.Status.choices:
+            with self.subTest(status=valor):
+                self.assertIn(f'value="{valor}">{rotulo}</option>', modal)
+        self.assertIn("csrfmiddlewaretoken", modal)
         self.assertNotIn('disabled aria-disabled="true"', modal)
-        self.assertIn("Atualizar ocorrência", modal)
+        self.assertIn("Salvar status", modal)
         self.assertNotIn("Salvo com sucesso", modal)
         self.assertNotIn("alteração aplicada", modal)
         self.assertIn("data-admin-ocorrencias-status", html)
@@ -475,14 +623,18 @@ class AdminJsTests(SimpleTestCase):
             with self.subTest(trecho=trecho):
                 self.assertIn(trecho, self.js)
 
-    def test_interacao_e_apenas_visual(self) -> None:
+    def test_atualizacao_de_status_persiste_no_backend(self) -> None:
         for trecho in (
             "fetch(",
-            "XMLHttpRequest",
-            "localStorage",
-            "sessionStorage",
-            "form.submit(",
+            "dataset.statusUrl",
+            '"X-CSRFToken"',
+            "csrfmiddlewaretoken: tokenCsrf",
+            "Status atualizado com sucesso.",
+            "data-admin-ocorrencia-status-label",
         ):
+            with self.subTest(trecho=trecho):
+                self.assertIn(trecho, self.js)
+        for trecho in ("XMLHttpRequest", "localStorage", "sessionStorage"):
             with self.subTest(trecho=trecho):
                 self.assertNotIn(trecho, self.js)
 
@@ -528,8 +680,6 @@ class AdminJsTests(SimpleTestCase):
 
         for trecho in (
             "Banimento realizado",
-            "sucesso",
-            "fetch(",
             "XMLHttpRequest",
         ):
             with self.subTest(trecho=trecho):
@@ -539,11 +689,14 @@ class AdminJsTests(SimpleTestCase):
         for trecho in (
             "data-admin-ocorrencia-modal",
             "abrirModalOcorrencia",
+            "data-admin-ocorrencia-tipo",
+            "dados.rotuloTipo",
             "data-admin-ocorrencia-campo",
             "data-admin-ocorrencia-id",
             "data-admin-ocorrencia-fechar",
             "data-admin-ocorrencia-form",
-            "atualizarOcorrencia",
+            "dataset.statusUrl",
+            "formOcorrencia.dataset.statusUrl",
             '"Escape"',
             '"Tab"',
         ):
@@ -552,8 +705,7 @@ class AdminJsTests(SimpleTestCase):
 
         for trecho in (
             "Alteração salva",
-            "Status atualizado",
-            "fetch(",
+            "Ocorrência alterada",
             "XMLHttpRequest",
         ):
             with self.subTest(trecho=trecho):
@@ -608,7 +760,6 @@ class AdminJsTests(SimpleTestCase):
         for trecho in (
             "Tipo criado com sucesso",
             "Região atualizada com sucesso",
-            "fetch(",
             "XMLHttpRequest",
         ):
             with self.subTest(trecho=trecho):

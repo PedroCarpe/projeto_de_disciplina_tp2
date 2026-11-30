@@ -1,3 +1,11 @@
+import json
+
+from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, render
+from django.views.decorators.http import require_http_methods
+
+from usuarios.models import FavoritoOcorrencia
+
 from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
@@ -5,6 +13,16 @@ from django.shortcuts import render
 from ocorrencias.models import Ocorrencia
 from regioes.models import Regiao
 
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.http import JsonResponse
+from django.views.decorators.http import require_http_methods
+
+from regioes.models import Regiao
+from usuarios.models import (
+    PreferenciaNotificacao,
+    TipoPreferencia,
+)
 
 @login_required(login_url="login")
 def notificacoes_view(request: HttpRequest) -> HttpResponse:
@@ -75,3 +93,278 @@ def perfil_view(request: HttpRequest) -> HttpResponse:
         "usuarios/perfil.html",
         {"ocorrencias_perfil": dados_ocorrencias},
     )
+
+
+
+@login_required(login_url="login")
+@require_http_methods(["GET", "POST"])
+def favoritos_view(request: HttpRequest) -> JsonResponse:
+    """Lista favoritos ou registra uma nova ocorrência acompanhada."""
+
+    if request.method == "GET":
+        favoritos = (
+            FavoritoOcorrencia.objects.filter(usuario=request.user)
+            .select_related("ocorrencia", "ocorrencia__regiao")
+        )
+
+        dados = [
+            {
+                "id": favorito.pk,
+                "ocorrencia": {
+                    "id": favorito.ocorrencia_id,
+                    "tipo": favorito.ocorrencia.get_tipo_display(),
+                    "status": favorito.ocorrencia.get_status_display(),
+                    "descricao": favorito.ocorrencia.descricao,
+                    "criada_em": favorito.ocorrencia.criada_em.isoformat(),
+                    "regiao": (
+                        favorito.ocorrencia.regiao.nome
+                        if favorito.ocorrencia.regiao
+                        else None
+                    ),
+                },
+                "criado_em": favorito.criado_em.isoformat(),
+            }
+            for favorito in favoritos
+        ]
+
+        return JsonResponse({"favoritos": dados})
+
+    try:
+        dados = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {"erro": "O corpo da requisição deve conter um JSON válido."},
+            status=400,
+        )
+
+    if not isinstance(dados, dict):
+        return JsonResponse(
+            {"erro": "Envie um objeto JSON."},
+            status=400,
+        )
+
+    ocorrencia_id = dados.get("ocorrencia_id")
+
+    if (
+        isinstance(ocorrencia_id, bool)
+        or not isinstance(ocorrencia_id, int)
+        or ocorrencia_id <= 0
+    ):
+        return JsonResponse(
+            {"erro": "Informe um ID de ocorrência válido."},
+            status=400,
+        )
+
+    ocorrencia = get_object_or_404(Ocorrencia, pk=ocorrencia_id)
+
+    favorito, criado = FavoritoOcorrencia.objects.get_or_create(
+        usuario=request.user,
+        ocorrencia=ocorrencia,
+    )
+
+    return JsonResponse(
+        {
+            "id": favorito.pk,
+            "ocorrencia_id": ocorrencia.pk,
+            "criado": criado,
+        },
+        status=201 if criado else 200,
+    )
+
+@login_required(login_url="login")
+@require_http_methods(["DELETE"])
+def favorito_remover_view(
+    request: HttpRequest,
+    favorito_id: int,
+) -> HttpResponse:
+    """Remove somente um favorito pertencente ao usuário autenticado."""
+
+    favorito = get_object_or_404(
+        FavoritoOcorrencia,
+        pk=favorito_id,
+        usuario=request.user,
+    )
+
+    favorito.delete()
+
+    return HttpResponse(status=204)
+
+
+@login_required(login_url="login")
+@require_http_methods(["GET"])
+def favorito_status_view(
+    request: HttpRequest,
+    ocorrencia_id: int,
+) -> JsonResponse:
+    """Consulta se uma ocorrência está favoritada pelo usuário."""
+
+    ocorrencia = get_object_or_404(Ocorrencia, pk=ocorrencia_id)
+
+    favorito = FavoritoOcorrencia.objects.filter(
+        usuario=request.user,
+        ocorrencia=ocorrencia,
+    ).first()
+
+    return JsonResponse(
+        {
+            "ocorrencia_id": ocorrencia.pk,
+            "favoritado": favorito is not None,
+            "favorito_id": favorito.pk if favorito else None,
+        }
+    )
+
+def serializar_preferencias(preferencia):
+    return {
+        "tipos": list(
+            preferencia.tipos.order_by("codigo").values_list(
+                "codigo",
+                flat=True,
+            )
+        ),
+        "regioes": list(
+            preferencia.regioes.order_by("pk").values_list(
+                "pk",
+                flat=True,
+            )
+        ),
+        "todas_regioes": preferencia.todas_regioes,
+        "notificar_status": preferencia.notificar_status,
+        "notificar_tipos": preferencia.notificar_tipos,
+        "notificar_regioes": preferencia.notificar_regioes,
+    }
+
+def validar_preferencias(dados):
+    if not isinstance(dados, dict):
+        raise ValueError("Os dados devem ser um objeto JSON.")
+
+    campos_booleanos = (
+        "todas_regioes",
+        "notificar_status",
+        "notificar_tipos",
+        "notificar_regioes",
+    )
+
+    campos_obrigatorios = {
+        "tipos",
+        "regioes",
+        *campos_booleanos,
+    }
+
+    if campos_obrigatorios - dados.keys():
+        raise ValueError("Existem campos obrigatórios ausentes.")
+
+    # Validar os campos booleanos.
+    for campo in campos_booleanos:
+        if not isinstance(dados[campo], bool):
+            raise ValueError(
+                f"O campo '{campo}' deve ser booleano."
+            )
+
+    tipos = dados["tipos"]
+    regioes = dados["regioes"]
+
+    # Validar a estrutura da lista de tipos.
+    if not isinstance(tipos, list):
+        raise ValueError("O campo 'tipos' deve ser uma lista.")
+
+    if not all(isinstance(tipo, str) for tipo in tipos):
+        raise ValueError("Os códigos dos tipos devem ser strings.")
+
+    # Validar a estrutura da lista de regiões.
+    if not isinstance(regioes, list):
+        raise ValueError("O campo 'regioes' deve ser uma lista.")
+
+    if not all(
+        type(regiao) is int and 0 < regiao <= 9223372036854775807
+        for regiao in regioes
+    ):
+        raise ValueError(
+            "Os identificadores das regiões devem ser inteiros positivos válidos."
+        )
+
+    # Consultar os tipos no banco de dados.
+    tipos_encontrados = list(
+        TipoPreferencia.objects.filter(
+            codigo__in=tipos,
+        )
+    )
+
+    codigos_encontrados = {
+        tipo.codigo
+        for tipo in tipos_encontrados
+    }
+
+    if codigos_encontrados != set(tipos):
+        raise ValueError(
+            "Um ou mais tipos de ocorrência são inválidos."
+        )
+
+    # Consultar as regiões no banco de dados.
+    regioes_encontradas = list(
+        Regiao.objects.filter(
+            pk__in=regioes,
+        )
+    )
+
+    ids_encontrados = {
+        regiao.pk
+        for regiao in regioes_encontradas
+    }
+
+    if ids_encontrados != set(regioes):
+        raise ValueError(
+            "Uma ou mais regiões são inválidas."
+        )
+
+    return tipos_encontrados, regioes_encontradas
+
+@login_required(login_url="login")
+@require_http_methods(["GET", "POST"])
+def preferencias_view(request):
+
+    if request.method == "GET":
+        preferencia, _ = (
+            PreferenciaNotificacao.objects.get_or_create(
+                usuario=request.user,
+            )
+        )
+
+        return JsonResponse(
+            serializar_preferencias(preferencia)
+        )
+
+    # Interpretar e validar os dados recebidos.
+    try:
+        dados = json.loads(request.body)
+
+        tipos, regioes = validar_preferencias(dados)
+
+    except (ValueError, UnicodeDecodeError) as erro:
+        return JsonResponse(
+            {"erro": str(erro)},
+            status=400,
+        )
+
+    # Persistir as preferências de maneira atômica.
+    with transaction.atomic():
+        preferencia, _ = (
+            PreferenciaNotificacao.objects
+            .select_for_update()
+            .get_or_create(
+                usuario=request.user,
+            )
+        )
+
+        preferencia.todas_regioes = dados["todas_regioes"]
+        preferencia.notificar_status = dados["notificar_status"]
+        preferencia.notificar_tipos = dados["notificar_tipos"]
+        preferencia.notificar_regioes = dados["notificar_regioes"]
+
+        preferencia.save()
+
+        preferencia.tipos.set(tipos)
+        preferencia.regioes.set(regioes)
+
+        resposta = serializar_preferencias(preferencia)
+
+    return JsonResponse(resposta)

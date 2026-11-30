@@ -125,38 +125,231 @@
     });
   }
 
-  const formPreferencias = document.querySelector("[data-preferencias-form]");
-  if (formPreferencias) {
-    formPreferencias.addEventListener("submit", function (evento) {
-      evento.preventDefault();
-      registrar("salvarPreferencias", {
-        tipos: tiposPreferencia
-          .filter(function (campo) {
-            return campo.checked;
-          })
-          .map(function (campo) {
-            return campo.value;
-          }),
-        regioes: regioesPreferencia
-          .filter(function (campo) {
-            return campo.checked;
-          })
-          .map(function (campo) {
-            return campo.value;
-          }),
-        todasRegioes: Boolean(todasRegioes && todasRegioes.checked),
-        alertas: Array.from(
-          document.querySelectorAll("[data-preferencia-alerta]"),
-        )
-          .filter(function (campo) {
-            return campo.checked;
-          })
-          .map(function (campo) {
-            return campo.dataset.preferenciaAlerta;
-          }),
-      });
+const formPreferencias = document.querySelector(
+  "[data-preferencias-form]",
+);
+
+if (formPreferencias) {
+  const urlPreferencias =
+    formPreferencias.dataset.preferenciasUrl;
+
+  const botaoSalvar = formPreferencias.querySelector(
+    "[data-preferencias-salvar]",
+  );
+
+  const statusPreferencias = formPreferencias.querySelector(
+    "[data-preferencias-status]",
+  );
+
+  const tokenCsrf = formPreferencias.querySelector(
+    '[name="csrfmiddlewaretoken"]',
+  ).value;
+
+  const alertasPreferencia = Array.from(
+    formPreferencias.querySelectorAll(
+      "[data-preferencia-alerta]",
+    ),
+  );
+
+  const controlesPreferencias = Array.from(
+    formPreferencias.querySelectorAll(
+      'input[type="checkbox"], button',
+    ),
+  );
+
+  let preferenciasCarregadas = false;
+  let salvandoPreferencias = false;
+
+  function bloquearFormulario(bloqueado) {
+    controlesPreferencias.forEach(function (campo) {
+      campo.disabled = bloqueado;
     });
   }
+
+  function exibirStatus(mensagem, erro = false) {
+    statusPreferencias.textContent = mensagem;
+
+    statusPreferencias.classList.toggle(
+      "text-red-600",
+      erro,
+    );
+
+    statusPreferencias.classList.toggle(
+      "text-verde-escuro",
+      !erro,
+    );
+
+    statusPreferencias.classList.remove(
+      "text-[#67756c]",
+    );
+  }
+
+  function aplicarPreferencias(dados) {
+    const tiposSelecionados = new Set(dados.tipos);
+    const regioesSelecionadas = new Set(dados.regioes);
+
+    tiposPreferencia.forEach(function (campo) {
+      campo.checked = tiposSelecionados.has(campo.value);
+    });
+
+    regioesPreferencia.forEach(function (campo) {
+      campo.checked = regioesSelecionadas.has(
+        Number(campo.value),
+      );
+    });
+
+    todasRegioes.checked = dados.todas_regioes;
+
+    alertasPreferencia.forEach(function (campo) {
+      const chave =
+        "notificar_" + campo.dataset.preferenciaAlerta;
+
+      campo.checked = dados[chave];
+    });
+  }
+
+  function coletarPreferencias() {
+    const dados = {
+      tipos: tiposPreferencia
+        .filter(function (campo) {
+          return campo.checked;
+        })
+        .map(function (campo) {
+          return campo.value;
+        }),
+
+      regioes: regioesPreferencia
+        .filter(function (campo) {
+          return campo.checked;
+        })
+        .map(function (campo) {
+          return Number(campo.value);
+        }),
+
+      todas_regioes: todasRegioes.checked,
+
+      notificar_status: false,
+      notificar_tipos: false,
+      notificar_regioes: false,
+    };
+
+    alertasPreferencia.forEach(function (campo) {
+      const chave =
+        "notificar_" + campo.dataset.preferenciaAlerta;
+
+      dados[chave] = campo.checked;
+    });
+
+    return dados;
+  }
+
+  async function carregarPreferencias() {
+    bloquearFormulario(true);
+
+    exibirStatus("Carregando preferências...");
+
+    try {
+      const resposta = await fetch(urlPreferencias, {
+        method: "GET",
+        credentials: "same-origin",
+        headers: {
+          Accept: "application/json",
+        },
+      });
+
+      if (!resposta.ok || resposta.redirected) {
+        throw new Error(
+          "Não foi possível carregar as preferências.",
+        );
+      }
+
+      const dados = await resposta.json();
+
+      aplicarPreferencias(dados);
+
+      preferenciasCarregadas = true;
+
+      exibirStatus("");
+    } catch (erro) {
+      preferenciasCarregadas = false;
+
+      exibirStatus(
+        "Não foi possível carregar as preferências. " +
+        "Recarregue a página e tente novamente.",
+        true,
+      );
+    } finally {
+      bloquearFormulario(!preferenciasCarregadas);
+    }
+  }
+
+  async function salvarPreferencias(evento) {
+    evento.preventDefault();
+
+    if (
+      !preferenciasCarregadas ||
+      salvandoPreferencias
+    ) {
+      return;
+    }
+
+    const dados = coletarPreferencias();
+
+    salvandoPreferencias = true;
+
+    bloquearFormulario(true);
+
+    botaoSalvar.textContent = "Salvando...";
+
+    exibirStatus("Salvando preferências...");
+
+    try {
+      const resposta = await fetch(urlPreferencias, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-CSRFToken": tokenCsrf,
+        },
+        body: JSON.stringify(dados),
+      });
+
+      if (!resposta.ok || resposta.redirected) {
+        throw new Error(
+          "Não foi possível salvar as preferências.",
+        );
+      }
+
+      const preferenciasSalvas = await resposta.json();
+
+      aplicarPreferencias(preferenciasSalvas);
+
+      exibirStatus(
+        "Preferências salvas com sucesso!",
+      );
+    } catch (erro) {
+      exibirStatus(
+        "Não foi possível salvar as preferências. " +
+        "Tente novamente.",
+        true,
+      );
+    } finally {
+      salvandoPreferencias = false;
+
+      bloquearFormulario(false);
+
+      botaoSalvar.textContent = "Salvar preferências";
+    }
+  }
+
+  formPreferencias.addEventListener(
+    "submit",
+    salvarPreferencias,
+  );
+
+  carregarPreferencias();
+}
 
   /* Os cartões já trazem o identificador real quando o backend o envia.
    * O parâmetro de consulta é apenas um ponto de chegada no mapa; a abertura

@@ -48,10 +48,19 @@
     });
   });
 
+  function atualizarStatusManual() {
+    if (campoLatitude.value && campoLongitude.value) {
+      status.textContent = "Coordenadas preenchidas. Confirme se apontam para o local correto.";
+    }
+  }
+
+  campoLatitude.addEventListener("input", atualizarStatusManual);
+  campoLongitude.addEventListener("input", atualizarStatusManual);
+
   formulario.addEventListener("submit", function (evento) {
     if (!campoLatitude.value || !campoLongitude.value) {
       evento.preventDefault();
-      status.textContent = "Capture sua localização antes de registrar.";
+      status.textContent = "Informe latitude e longitude ou capture sua localização atual.";
       botao.focus();
     }
   });

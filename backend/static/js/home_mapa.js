@@ -569,6 +569,17 @@
 
     atualizarOcorrencias(config.ocorrencias);
 
+    if (ocorrencias.length) {
+      const limitesOcorrencias = window.L.latLngBounds(
+        ocorrencias.map(function (item) {
+          return [item.latitude, item.longitude];
+        }),
+      );
+      mapa.fitBounds(limitesOcorrencias.pad(0.15), {
+        maxZoom: Number(config.zoom) || 11,
+      });
+    }
+
     /* Links de notificações/favoritos chegam com ?ocorrencia=<id>. Abrimos o
      * marcador quando o payload trouxer o mesmo identificador. */
     const ocorrenciaSolicitada = new URLSearchParams(

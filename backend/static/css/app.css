@@ -1,0 +1,1120 @@
+/* ==========================================================================
+   Design system do frontend — componentes compartilhados
+
+   Fonte única de identidade. Todas as telas reutilizam estes tokens e classes.
+   ========================================================================== */
+
+:root {
+  /* Paleta oficial — adaptada da identidade de referência para Nossa Rua */
+  --creme: #fbf8f3;
+  --tinta: #26323b;
+  --verde: #2f6b55;
+  --verde-escuro: #1f5240;
+  --verde-escuro-hover: #173e31;
+  --menta: #d5ebdf;
+  --lavanda: #e1dcf5;
+  --pessego: #ffdfcf;
+  --ceu: #d6e8f5;
+  --manteiga: #fbf0c8;
+  --branco: #ffffff;
+
+  /* Compatibilidade com os nomes anteriores */
+  --verde-creme: var(--creme);
+  --branco-quente: var(--creme);
+  --salvia: var(--menta);
+
+  /* Derivados */
+  --texto-secundario: #5e6b73;
+  --salvia-texto: var(--texto-secundario);
+  --verde-cinza: #eaf0e9;
+  --borda: #ede6db;
+  --linha: rgba(47, 107, 85, 0.14);
+  --texto-muto: var(--texto-secundario);
+  --placeholder: #879399;
+  --erro: #9b3b2e;
+  --erro-suave: #fbe9e4;
+
+  /* Papéis semânticos */
+  --cor-fundo: var(--creme);
+  --cor-painel: var(--branco);
+  --cor-texto: var(--tinta);
+  --cor-texto-muto: var(--texto-muto);
+  --cor-borda: var(--borda);
+  --cor-destaque: var(--verde);
+  --cor-link: var(--verde);
+  --cor-foco: var(--verde);
+  --cor-placeholder: var(--placeholder);
+
+  /* Forma */
+  --raio-campo: 1.125rem;
+  --raio-botao: 1rem;
+  --raio-cartao: 1.375rem;
+  --sombra-indicador: 0 2px 6px rgba(38, 50, 59, 0.12);
+  --sombra-suave: 0 10px 28px rgba(38, 50, 59, 0.12);
+  --sombra-cartao: 0 8px 24px rgba(38, 50, 59, 0.05);
+  --overlay: rgba(38, 50, 59, 0.45);
+
+  /* Mapa de ocorrências */
+  --mapa-fundo: #f1ece2;
+  --mapa-predio: #e8e0d2;
+  --pessego-borda: #9a4326;
+  --manteiga-borda: #7a5b0b;
+  --ceu-borda: #285e86;
+
+  --fonte-base: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fonte-marca: var(--fonte-base);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: var(--fonte-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Autenticação — mobile: uma coluna / desktop: duas colunas
+   -------------------------------------------------------------------------- */
+
+.autenticacao {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.apresentacao {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--verde-creme);
+  background-image: linear-gradient(
+      to right,
+      rgba(47, 107, 85, 0.05) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(47, 107, 85, 0.05) 1px, transparent 1px);
+  background-size: 4.5rem 4.5rem;
+}
+
+.apresentacao::before,
+.apresentacao::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.apresentacao::before {
+  top: -5rem;
+  right: -4.5rem;
+  width: 15rem;
+  height: 15rem;
+  background: rgba(213, 235, 223, 0.45);
+}
+
+.apresentacao::after {
+  bottom: -6rem;
+  left: -3.5rem;
+  width: 12rem;
+  height: 12rem;
+  background: rgba(47, 107, 85, 0.1);
+}
+
+.apresentacao__conteudo {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 28rem);
+  margin-inline: auto;
+  padding: 1.25rem 1.25rem 1.75rem;
+}
+
+/* Logotipo — componente único reutilizado por todas as telas. */
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  color: var(--verde);
+  text-decoration: none;
+}
+
+.marca__icone {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.875rem;
+  background: var(--verde);
+}
+
+.marca__icone svg {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.marca__pin {
+  fill: var(--branco);
+}
+
+.marca__centro {
+  fill: var(--verde);
+}
+
+.marca__brilho {
+  fill: var(--pessego);
+}
+
+.marca__nome {
+  font-family: var(--fonte-marca);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.marca__ponto {
+  color: var(--pessego);
+}
+
+.apresentacao__frases {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: clamp(1.5rem, 6vw, 2.5rem);
+}
+
+.apresentacao__frase {
+  margin: 0;
+  color: var(--tinta);
+  font-size: clamp(1.375rem, 6vw, 1.875rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.apresentacao__frase-secundaria {
+  margin: 0;
+  color: var(--salvia-texto);
+  font-size: clamp(0.8125rem, 3.5vw, 0.9375rem);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.linha-mapa {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: clamp(1.25rem, 5vw, 2rem);
+}
+
+.linha-mapa__traco {
+  width: 3.5rem;
+  height: 1px;
+  background: var(--linha);
+}
+
+.linha-mapa__marcador {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 999px;
+  background: var(--pessego);
+}
+
+.acesso {
+  display: flex;
+  align-items: start;
+  background: var(--cor-painel);
+}
+
+.acesso__conteudo {
+  width: min(100%, 28rem);
+  margin-inline: auto;
+  padding: 3rem 1.25rem 2rem;
+}
+
+.etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.625rem;
+  color: var(--verde);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.etiqueta__icone {
+  flex: 0 0 auto;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.acesso__titulo {
+  margin: 0;
+  color: var(--cor-texto);
+  font-size: clamp(1.5rem, 6.5vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.acesso__subtitulo {
+  margin: 0.375rem 0 1.25rem;
+  color: var(--cor-texto-muto);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+   Alternador Entrar / Criar conta
+   -------------------------------------------------------------------------- */
+
+.alternador {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--verde-cinza);
+}
+
+.alternador__opcao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  border-radius: 999px;
+  color: var(--verde-escuro);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.alternador__opcao--ativa {
+  background: var(--branco);
+  box-shadow: var(--sombra-indicador);
+}
+
+/* --------------------------------------------------------------------------
+   Formulário
+   -------------------------------------------------------------------------- */
+
+.formulario {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.campo {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.campo__etiqueta {
+  color: var(--cor-texto);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.campo__grupo {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  min-height: 3.25rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-campo);
+  background: var(--branco);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.campo__grupo:focus-within {
+  border-color: var(--cor-destaque);
+  box-shadow: 0 0 0 3px rgba(47, 107, 85, 0.14);
+}
+
+.campo__icone {
+  flex: 0 0 auto;
+  width: 1.0625rem;
+  height: 1.0625rem;
+  color: var(--verde);
+}
+
+.campo__controle {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 0.625rem 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+.campo__controle::placeholder {
+  color: var(--cor-placeholder);
+  opacity: 1;
+}
+
+.campo__acao {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--raio-campo);
+  background: transparent;
+  color: var(--texto-muto);
+  cursor: pointer;
+}
+
+.campo__acao:hover {
+  background: var(--verde-cinza);
+  color: var(--verde-escuro);
+}
+
+.campo__acao svg {
+  width: 1.0625rem;
+  height: 1.0625rem;
+}
+
+.campo__grupo--invalido {
+  border-color: var(--erro);
+}
+
+.campo__erro {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: 0;
+  color: var(--erro);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.campo__erro::before {
+  content: "!";
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: var(--erro-suave);
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.aviso-erro {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--raio-campo);
+  background: var(--erro-suave);
+  color: var(--erro);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.aviso-erro svg {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+}
+
+.aviso-erro p {
+  margin: 0;
+}
+
+.aviso-sucesso {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--raio-campo);
+  background: var(--menta);
+  color: var(--verde-escuro);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.aviso-sucesso svg {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+}
+
+.aviso-sucesso p {
+  margin: 0;
+}
+
+.ligacao {
+  color: var(--cor-link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ligacao:hover,
+.ligacao:focus-visible {
+  text-decoration: underline;
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--raio-botao);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.botao--primario {
+  justify-content: space-between;
+  border: 1px solid var(--verde-escuro);
+  background: var(--verde-escuro);
+  color: var(--branco);
+}
+
+.botao--primario:hover {
+  background: var(--verde-escuro-hover);
+}
+
+.botao__seta {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* --------------------------------------------------------------------------
+   Página inicial — visitante e usuário autenticado
+   -------------------------------------------------------------------------- */
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(100% - 2rem, 64rem);
+  margin-inline: auto;
+  padding-block: 1rem 2.5rem;
+}
+
+.home__cabecalho,
+.home__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.home__acoes {
+  justify-content: flex-end;
+}
+
+.home__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  color: var(--cor-link);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+button.home__link {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.home__link:hover,
+.home__link:focus-visible {
+  text-decoration: underline;
+}
+
+.home__sair {
+  margin: 0;
+}
+
+.home__botao-pequeno {
+  width: auto;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+}
+
+.botao--secundario {
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-painel);
+  color: var(--cor-link);
+}
+
+[disabled],
+[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.home__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+.home__eyebrow {
+  margin: 0;
+  color: var(--verde-escuro);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.home__saudacao {
+  margin: 0;
+  color: var(--verde-escuro);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.home__titulo {
+  max-width: 24ch;
+  margin: 0;
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.home__descricao {
+  max-width: 38rem;
+  margin: 0;
+  color: var(--cor-texto-muto);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.home__cta {
+  width: auto;
+  max-width: 100%;
+  gap: 0.75rem;
+  margin-top: 0.125rem;
+}
+
+.home__cta--secundario {
+  margin-top: 0;
+}
+
+.home-mapa {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.home-mapa__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.home-mapa__cabecalho h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.home-mapa__legenda {
+  margin: 0;
+  color: var(--cor-texto-muto);
+  font-size: 0.8125rem;
+}
+
+/* A altura é definida por utilitários Tailwind no include (416 px no celular,
+   550 px no desktop); aqui ficam só as propriedades estruturais do mapa. */
+.home-mapa__area {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-cartao);
+  background: var(--mapa-fundo);
+}
+
+.home-mapa__area.leaflet-container {
+  background: var(--mapa-fundo);
+  font-family: var(--fonte-base);
+}
+
+.leaflet-bar {
+  overflow: hidden;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-campo);
+  box-shadow: var(--sombra-indicador);
+}
+
+/* Especificidade maior que `.leaflet-touch .leaflet-bar a` do leaflet.css. */
+.home-mapa__area.leaflet-container .leaflet-bar a,
+.home-mapa__area.leaflet-container .leaflet-bar a:hover {
+  width: 2.75rem;
+  height: 2.75rem;
+  line-height: 2.75rem;
+  border-radius: 0;
+  background: var(--cor-painel);
+  color: var(--cor-link);
+}
+
+.home-mapa__area.leaflet-container .leaflet-bar a:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: -3px;
+}
+
+.leaflet-container .leaflet-control-attribution {
+  padding: 0.125rem 0.375rem;
+  background: var(--cor-painel);
+  color: var(--cor-texto-muto);
+  font-family: var(--fonte-base);
+  font-size: 0.625rem;
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--cor-link);
+}
+
+.home-mapa__popup {
+  font-family: var(--fonte-base);
+}
+
+.home-mapa__popup p {
+  margin: 0.25rem 0 0;
+  color: var(--cor-texto-muto);
+  font-size: 0.8125rem;
+}
+
+/* O estado vazio é posicionado por utilitários Tailwind no include; aqui só
+   garantimos que ele nunca intercepte o arrasto do Leaflet. */
+.home-mapa__vazio {
+  pointer-events: none;
+}
+
+.home-mapa__vazio[hidden] {
+  display: none !important;
+}
+
+/* Marcadores verdes por categoria. O HTML do ícone é fixo no JS; aqui só a
+   forma do pino e a cor, para o Tailwind não precisar gerar classes dinâmicas. */
+.marcador-ocorrencia {
+  background: transparent;
+  border: 0;
+}
+
+.marcador-ocorrencia__pino {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 3px solid var(--cor-painel);
+  border-radius: 50% 50% 50% 0;
+  background: var(--verde);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(31, 82, 64, 0.35);
+  transform: rotate(-45deg);
+}
+
+.marcador-ocorrencia__icone {
+  display: grid;
+  place-items: center;
+  transform: rotate(45deg);
+}
+
+.marcador-ocorrencia__icone svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.marcador-ocorrencia--iluminacao .marcador-ocorrencia__pino {
+  background: #3d8068;
+}
+
+.marcador-ocorrencia--lixo .marcador-ocorrencia__pino {
+  background: #6f9a8b;
+}
+
+.marcador-ocorrencia--calcada .marcador-ocorrencia__pino {
+  background: #8aa99c;
+}
+
+.marcador-ocorrencia--outros .marcador-ocorrencia__pino {
+  background: #a8b7ae;
+}
+
+.marcador-ocorrencia--selecionado .marcador-ocorrencia__pino {
+  transform: rotate(-45deg) scale(1.15);
+}
+
+.home__cartoes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.home__cartoes-titulo {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.home-cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+}
+
+.home-cartao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  min-height: 8.5rem;
+  padding: 1rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-cartao);
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+a.home-cartao:hover,
+a.home-cartao:focus-visible {
+  border-color: var(--verde);
+}
+
+.home-cartao__icone {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--verde-escuro);
+}
+
+.home-cartao strong {
+  font-size: 0.9375rem;
+}
+
+.home-cartao span {
+  color: var(--cor-texto-muto);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+/* Página própria do mapa */
+.pagina-mapa {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(100% - 2rem, 64rem);
+  margin-inline: auto;
+  padding-block: 1rem 2.5rem;
+}
+
+.pagina-mapa__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pagina-mapa__intro h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 5vw, 2rem);
+}
+
+.pagina-mapa__intro p {
+  margin: 0.25rem 0 0;
+  color: var(--cor-texto-muto);
+  font-size: 0.875rem;
+}
+
+@media (min-width: 48rem) {
+  .home {
+    padding-block: 1.5rem 2.5rem;
+  }
+
+  .home__cabecalho {
+    order: -2;
+  }
+
+  .home__hero {
+    padding-block: 0.5rem 0;
+  }
+
+  .home__titulo {
+    max-width: 26ch;
+    font-size: 2.5rem;
+  }
+
+  .home-cartoes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Perfil do usuário — componentes visuais de demonstração
+   -------------------------------------------------------------------------- */
+
+.perfil-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 999px;
+  background: var(--salvia);
+  color: var(--verde-escuro);
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.perfil-cartao {
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-cartao);
+  background: var(--cor-painel);
+  box-shadow: var(--sombra-cartao);
+}
+
+.perfil-indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 5.25rem;
+  padding: 1rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-cartao);
+  background: var(--cor-painel);
+  box-shadow: var(--sombra-cartao);
+}
+
+.perfil-indicador__rotulo {
+  color: var(--texto-secundario);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.perfil-indicador__valor {
+  color: var(--verde-escuro);
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.perfil-indicador--aberto {
+  background: var(--manteiga);
+}
+
+.perfil-indicador--andamento {
+  background: var(--ceu);
+}
+
+.perfil-indicador--resolvido {
+  background: var(--menta);
+}
+
+.perfil-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding-inline: 0.625rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.perfil-status--aberto {
+  background: var(--manteiga);
+  color: var(--manteiga-borda);
+}
+
+.perfil-status--andamento {
+  background: var(--ceu);
+  color: var(--ceu-borda);
+}
+
+.perfil-status--resolvido {
+  background: var(--menta);
+  color: var(--verde-escuro);
+}
+
+.perfil-linha-tempo {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.perfil-linha-tempo__item {
+  position: relative;
+  padding: 0 0 1rem 1.35rem;
+  border-left: 1px solid var(--borda);
+}
+
+.perfil-linha-tempo__item:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+
+.perfil-linha-tempo__item::before {
+  content: "";
+  position: absolute;
+  top: 0.3rem;
+  left: -0.3125rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  background: var(--verde);
+}
+
+.perfil-modal {
+  background: var(--overlay);
+}
+
+.perfil-modal__cartao {
+  max-height: min(85dvh, 46rem);
+  overflow-y: auto;
+}
+
+.perfil-modal-aberto {
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   Responsividade
+   -------------------------------------------------------------------------- */
+
+/* Teclado virtual aberto: reduz espaçamento decorativo. */
+@media (max-height: 38rem) {
+  .apresentacao__conteudo {
+    padding-block: 0.5rem;
+  }
+
+  .apresentacao__frases {
+    margin-top: 0.75rem;
+  }
+
+  .acesso__conteudo {
+    padding-block: 0.75rem 0.5rem;
+  }
+
+  .formulario {
+    gap: 0.75rem;
+  }
+}
+
+/* Desktop: apresentação à esquerda, formulário à direita. */
+@media (min-width: 48rem) {
+  .autenticacao {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .apresentacao {
+    display: flex;
+    align-items: safe center;
+  }
+
+  .acesso {
+    align-items: safe center;
+    border-left: 1px solid var(--linha);
+  }
+
+  .apresentacao__conteudo,
+  .acesso__conteudo {
+    width: min(100%, 28rem);
+  }
+
+  .apresentacao__conteudo {
+    padding: clamp(3rem, 6vw, 5rem);
+  }
+
+  .marca {
+    gap: 0.75rem;
+  }
+
+  .marca__icone {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1.125rem;
+  }
+
+  .marca__icone svg {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .marca__nome {
+    font-size: 1.5rem;
+  }
+
+  .apresentacao__frases {
+    margin-top: 3rem;
+  }
+
+  .apresentacao__frase {
+    font-size: clamp(2rem, 3.4vw, 2.375rem);
+  }
+
+  .acesso__conteudo {
+    padding-block: 3rem;
+  }
+
+  .acesso__titulo {
+    font-size: 2rem;
+  }
+}

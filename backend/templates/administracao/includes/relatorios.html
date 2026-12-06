@@ -1,0 +1,120 @@
+<section id="painel-relatorios" data-admin-painel="relatorios" role="tabpanel" aria-labelledby="aba-relatorios" tabindex="0" class="focus:outline-none">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h2 class="m-0 text-xl font-extrabold tracking-[-0.02em] text-tinta">Relatórios de uso do sistema</h2>
+      <p class="mb-0 mt-1.5 max-w-xl text-[0.8125rem] leading-relaxed text-[#67756c]">
+        Indicadores gerais de participação e atividade da plataforma.
+      </p>
+    </div>
+    <button type="submit" form="relatorio-filtro" name="formato" value="csv" class="inline-flex h-10 items-center gap-2 rounded-xl border border-verde/30 bg-white px-4 text-[0.8125rem] font-extrabold text-verde-escuro shadow-sm transition hover:border-verde hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg>
+      Baixar CSV
+    </button>
+  </div>
+
+  <form id="relatorio-filtro" method="get" class="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-borda bg-creme px-4 py-3">
+    <span class="inline-flex items-center gap-2 text-[0.75rem] font-extrabold uppercase tracking-[0.08em] text-verde-escuro">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4m8-4v4" /></svg>
+      Período
+    </span>
+    <label for="relatorio-inicio" class="sr-only">De</label>
+    <input id="relatorio-inicio" name="relatorio_inicio" type="date" value="{{ periodo.inicio|date:'Y-m-d' }}" data-admin-relatorio-inicio class="h-10 rounded-xl border border-borda bg-white px-3 text-[0.8125rem] text-tinta shadow-sm focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" />
+    <span class="text-[0.75rem] font-semibold text-[#879389]">até</span>
+    <label for="relatorio-fim" class="sr-only">Até</label>
+    <input id="relatorio-fim" name="relatorio_fim" type="date" value="{{ periodo.fim|date:'Y-m-d' }}" data-admin-relatorio-fim class="h-10 rounded-xl border border-borda bg-white px-3 text-[0.8125rem] text-tinta shadow-sm focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" />
+    <button type="submit" class="h-10 rounded-xl bg-verde-escuro px-4 text-[0.8125rem] font-extrabold text-white transition hover:bg-[#173e31] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde-escuro">Aplicar</button>
+    {% if periodo.inicio or periodo.fim %}
+      <a href="{% url 'administracao:painel' %}" class="text-[0.75rem] font-extrabold text-verde underline decoration-verde/30 underline-offset-4 hover:decoration-verde">Limpar período</a>
+    {% endif %}
+  </form>
+
+  {% if periodo.erro %}
+    <p role="alert" class="mb-0 mt-3 rounded-xl border border-[#f1c9c2] bg-[#fdf1ee] px-4 py-3 text-[0.75rem] font-semibold text-[#9a3b2b]">{{ periodo.erro }}</p>
+  {% endif %}
+
+  <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <article class="rounded-[1.25rem] bg-verde-escuro p-5 text-white shadow-[0_14px_32px_rgba(31,82,64,0.28)]">
+      <div class="flex items-center justify-between">
+        <span class="text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-white/75">Ocorrências registradas</span>
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-white/15" aria-hidden="true">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 10c0 4.6-7 11-7 11S5 14.6 5 10a7 7 0 1 1 14 0Z" /><circle cx="12" cy="10" r="2.2" /></svg>
+        </span>
+      </div>
+      <strong class="mt-3 block text-4xl font-extrabold tracking-[-0.03em]">{{ relatorio.ocorrencias }}</strong>
+      <span class="mt-1 block text-[0.75rem] text-white/75">{% if periodo.inicio or periodo.fim %}No período selecionado{% else %}Total no banco de dados{% endif %}</span>
+    </article>
+
+    <article class="rounded-[1.25rem] border border-[#e6dfd3] bg-white p-5 shadow-[0_10px_26px_rgba(38,50,59,0.07)]">
+      <div class="flex items-center justify-between">
+        <span class="text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Taxa de resolução</span>
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-salvia text-verde-escuro" aria-hidden="true">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+        </span>
+      </div>
+      <strong class="mt-3 block text-4xl font-extrabold tracking-[-0.03em] text-verde-escuro">{{ relatorio.taxa_resolucao }}%</strong>
+      <div class="mt-3 h-2 overflow-hidden rounded-full bg-salvia/60" aria-hidden="true">
+        <div class="h-full rounded-full bg-verde" style="width: {{ relatorio.taxa_resolucao }}%"></div>
+      </div>
+      <span class="mt-2 block text-[0.75rem] text-[#67756c]">{{ relatorio.resolvidas }} ocorrência{{ relatorio.resolvidas|pluralize }} resolvida{{ relatorio.resolvidas|pluralize }}</span>
+    </article>
+
+    <article class="rounded-[1.25rem] border border-[#e6dfd3] bg-white p-5 shadow-[0_10px_26px_rgba(38,50,59,0.07)]">
+      <div class="flex items-center justify-between">
+        <span class="text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Novos cadastros</span>
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-[#e3ecf7] text-[#2d5b8a]" aria-hidden="true">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.2" /><path d="M4 19v-1a6 6 0 0 1 9-5.2M18 14v6m-3-3h6" /></svg>
+        </span>
+      </div>
+      <strong class="mt-3 block text-4xl font-extrabold tracking-[-0.03em] text-tinta">{{ relatorio.novos_cadastros }}</strong>
+      <span class="mt-1 block text-[0.75rem] text-[#67756c]">Contas criadas no período</span>
+    </article>
+
+    <article class="rounded-[1.25rem] border border-[#e6dfd3] bg-white p-5 shadow-[0_10px_26px_rgba(38,50,59,0.07)]">
+      <div class="flex items-center justify-between">
+        <span class="text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Usuários que acessaram</span>
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-[#fbefd9] text-[#946417]" aria-hidden="true">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /></svg>
+        </span>
+      </div>
+      <strong class="mt-3 block text-4xl font-extrabold tracking-[-0.03em] text-tinta">{{ relatorio.acessaram }}</strong>
+      <span class="mt-1 block text-[0.75rem] text-[#67756c]">Último acesso dentro do período</span>
+    </article>
+
+    <article class="rounded-[1.25rem] border border-[#e6dfd3] bg-white p-5 shadow-[0_10px_26px_rgba(38,50,59,0.07)]">
+      <div class="flex items-center justify-between">
+        <span class="text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Usuários ativos</span>
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-salvia text-verde-escuro" aria-hidden="true">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20v-1a7 7 0 0 1 14 0v1" /></svg>
+        </span>
+      </div>
+      <strong class="mt-3 block text-4xl font-extrabold tracking-[-0.03em] text-tinta">{{ relatorio.usuarios_ativos }}</strong>
+      <span class="mt-1 block text-[0.75rem] text-[#67756c]">Contas habilitadas na plataforma</span>
+    </article>
+
+    <article class="rounded-[1.25rem] border border-[#e6dfd3] bg-white p-5 shadow-[0_10px_26px_rgba(38,50,59,0.07)]">
+      <div class="flex items-center justify-between">
+        <span class="text-[0.625rem] font-extrabold uppercase tracking-[0.1em] text-[#879389]">Usuários cadastrados</span>
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-[#efe9df] text-[#6b5d48]" aria-hidden="true">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2" /><path d="M3 19v-1a6 6 0 0 1 12 0v1M16 5.2a3.2 3.2 0 0 1 0 5.6M18 19v-1a5.9 5.9 0 0 0-2-4.3" /></svg>
+        </span>
+      </div>
+      <strong data-admin-relatorio-cadastrados class="mt-3 block text-4xl font-extrabold tracking-[-0.03em] text-tinta">{{ usuarios|length }}</strong>
+      <span class="mt-1 block text-[0.75rem] text-[#67756c]">Contas exibidas no painel</span>
+    </article>
+  </div>
+
+  <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <article class="rounded-[1.25rem] border border-[#e6dfd3] bg-white p-5 shadow-[0_10px_26px_rgba(38,50,59,0.07)]">
+      <h3 class="m-0 border-b border-borda pb-3 text-[0.875rem] font-extrabold text-tinta">Ocorrências por tipo</h3>
+      <div data-admin-relatorio-tipos class="mt-3 flex flex-col gap-2.5"></div>
+    </article>
+    <article class="rounded-[1.25rem] border border-[#e6dfd3] bg-white p-5 shadow-[0_10px_26px_rgba(38,50,59,0.07)]">
+      <h3 class="m-0 border-b border-borda pb-3 text-[0.875rem] font-extrabold text-tinta">Ocorrências por status</h3>
+      <div data-admin-relatorio-status class="mt-3 flex flex-col gap-2.5"></div>
+    </article>
+  </div>
+
+  <p class="mb-0 mt-6 rounded-xl border border-borda bg-creme px-4 py-3 text-[0.75rem] leading-relaxed text-[#67756c]">
+    Os indicadores refletem os dados cadastrados até o momento do carregamento desta página. As distribuições usam as 50 ocorrências mais recentes carregadas no painel.
+  </p>
+</section>

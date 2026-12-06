@@ -1,0 +1,16 @@
+{% extends "admin/change_form.html" %}
+
+{% block submit_buttons_bottom %}
+  {{ block.super }}
+  <div class="submit-row">
+    <button
+      type="button"
+      class="button"
+      disabled
+      aria-disabled="true"
+      title="O envio de alertas será integrado futuramente."
+    >
+      Enviar alerta
+    </button>
+  </div>
+{% endblock %}

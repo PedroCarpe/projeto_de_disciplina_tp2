@@ -1,0 +1,57 @@
+<section id="painel-favoritos" data-notificacao-painel="favoritos" role="tabpanel" aria-labelledby="aba-favoritos" tabindex="0" hidden>
+  {% csrf_token %}
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h2 class="m-0 text-lg font-extrabold tracking-[-0.02em] text-tinta">Favoritos</h2>
+      <p class="mb-0 mt-1.5 max-w-xl text-[0.8125rem] leading-relaxed text-[#67756c]">
+        Ocorrências específicas que você decide acompanhar.
+      </p>
+    </div>
+  </div>
+
+  <div data-favoritos-lista class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+    {% for favorito in favoritos %}
+      <article data-favorito data-favorito-id="{{ favorito.id }}" data-ocorrencia-id="{{ favorito.ocorrencia_id|default:'' }}" class="flex flex-col rounded-[1.25rem] border border-borda bg-[#fdfcf9] p-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <span data-favorito-tipo class="inline-flex items-center rounded-full bg-salvia/70 px-2.5 py-1 text-[0.625rem] font-extrabold uppercase tracking-[0.06em] text-verde-escuro">{{ favorito.tipo }}</span>
+          <span data-favorito-status class="inline-flex items-center rounded-full border border-borda bg-white px-2.5 py-1 text-[0.625rem] font-extrabold text-tinta">{{ favorito.status }}</span>
+        </div>
+        <h3 data-favorito-titulo class="mb-0 mt-3 text-[0.875rem] font-extrabold leading-snug text-tinta">{{ favorito.titulo }}</h3>
+        <p data-favorito-local class="mb-0 mt-1.5 text-[0.75rem] leading-relaxed text-[#67756c]">{{ favorito.localizacao }}</p>
+        <p class="mb-0 mt-2 text-[0.6875rem] text-[#879389]">
+          Acompanhando desde:
+          <time data-favorito-data datetime="{{ favorito.acompanhando_desde|date:'c' }}">{{ favorito.acompanhando_desde|date:"d/m/Y H:i" }}</time>
+        </p>
+        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-[#edf0eb] pt-3">
+          <a href="{% url 'mapa' %}{% if favorito.ocorrencia_id %}?ocorrencia={{ favorito.ocorrencia_id }}{% endif %}" data-favorito-ver data-ocorrencia-id="{{ favorito.ocorrencia_id|default:'' }}" class="inline-flex min-h-[2.25rem] items-center rounded-xl bg-verde-escuro px-3 text-[0.6875rem] font-extrabold text-white transition hover:bg-[#173e31] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">
+            Ver no mapa
+          </a>
+          <button type="button" data-favorito-acao="deixar" data-url="{% url 'favorito_remover' favorito.id %}" class="inline-flex min-h-[2.25rem] items-center rounded-xl border border-borda bg-white px-3 text-[0.6875rem] font-extrabold text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">
+            Deixar de acompanhar
+          </button>
+        </div>
+      </article>
+    {% empty %}
+      <div class="col-span-full flex flex-col items-center gap-3 rounded-[1.25rem] border border-dashed border-borda bg-[#fdfcf9] px-5 py-10 text-center">
+        <span class="grid h-11 w-11 place-items-center rounded-full bg-salvia/70 text-verde">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 10c0 4.6-7 11-7 11S5 14.6 5 10a7 7 0 1 1 14 0Z" />
+            <circle cx="12" cy="10" r="2.2" />
+          </svg>
+        </span>
+        <strong class="text-sm font-extrabold text-verde-escuro">Nenhuma ocorrência favoritada</strong>
+        <p class="mb-0 mt-1 max-w-md text-[0.75rem] leading-relaxed text-[#67756c]">
+          Selecione ocorrências diretamente no mapa para acompanhar.
+        </p>
+        <a href="{% url 'mapa' %}" class="botao botao--secundario mt-2 inline-flex items-center gap-2 rounded-[0.625rem] border-borda bg-white px-5 py-3 text-xs font-bold text-verde-escuro transition hover:bg-salvia/40">
+          Explorar mapa
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12h15m-5-5 5 5 5 5" />
+          </svg>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+
+  <p data-favoritos-status role="status" aria-live="polite" class="mb-0 mt-3 text-[0.75rem] font-semibold text-[#67756c]"></p>
+</section>

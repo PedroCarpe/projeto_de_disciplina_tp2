@@ -1,0 +1,279 @@
+<section id="painel-ocorrencias" data-admin-painel="ocorrencias" role="tabpanel" aria-labelledby="aba-ocorrencias" tabindex="0" hidden>
+  <section aria-labelledby="ocorrencias-gestao-titulo">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h2 id="ocorrencias-gestao-titulo" class="m-0 text-lg font-extrabold tracking-[-0.02em] text-tinta">Gerenciar ocorrências</h2>
+        <p class="mb-0 mt-1.5 max-w-xl text-[0.8125rem] leading-relaxed text-[#67756c]">
+          Liste, filtre e acompanhe o andamento das ocorrências registradas.
+        </p>
+      </div>
+      {% if perms.ocorrencias.change_ocorrencia or perms.ocorrencias.view_ocorrencia %}
+        <button type="button" data-admin-ocorrencia-acao="atualizar-status" class="inline-flex min-h-[2.75rem] items-center gap-2 rounded-xl border border-verde px-4 text-[0.75rem] font-extrabold text-verde transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />
+          </svg>
+          Atualizar status
+        </button>
+      {% endif %}
+    </div>
+
+    <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="flex flex-col gap-2">
+        <label for="ocorrencias-busca" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Buscar ocorrência</label>
+        <input id="ocorrencias-busca" type="search" data-admin-ocorrencias-busca placeholder="Região ou tipo" class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" />
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="ocorrencias-filtro-tipo" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Tipo</label>
+        <select id="ocorrencias-filtro-tipo" data-admin-ocorrencias-filtro="tipo" class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70">
+          <option value="">Todos os tipos</option>
+          {% for valor, rotulo in tipos %}
+            <option value="{{ valor }}">{{ rotulo }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="ocorrencias-filtro-status" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Status</label>
+        <select id="ocorrencias-filtro-status" data-admin-ocorrencias-filtro="status" class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70">
+          <option value="">Todos os status</option>
+          {% for valor, rotulo in status %}
+            <option value="{{ valor }}">{{ rotulo }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <p data-admin-ocorrencias-status role="status" aria-live="polite" class="mb-0 mt-3 text-[0.75rem] font-semibold text-[#67756c]"></p>
+
+    <div class="mt-5 flex flex-wrap gap-2" role="group" aria-label="Legenda de status">
+      <span class="inline-flex min-h-[2.25rem] items-center rounded-full border border-borda bg-salvia/40 px-3 text-[0.6875rem] font-extrabold text-verde-escuro">Aberto</span>
+      <span class="inline-flex min-h-[2.25rem] items-center rounded-full border border-borda bg-salvia/40 px-3 text-[0.6875rem] font-extrabold text-verde-escuro">Em andamento</span>
+      <span class="inline-flex min-h-[2.25rem] items-center rounded-full border border-borda bg-salvia/40 px-3 text-[0.6875rem] font-extrabold text-verde-escuro">Resolvido</span>
+    </div>
+
+    <div class="mt-5 overflow-x-auto rounded-[1.25rem] border border-borda">
+      <table class="w-full min-w-[36rem] border-collapse text-left">
+        <thead class="bg-[#fdfcf9]">
+          <tr>
+            <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Ocorrência</th>
+            <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Tipo</th>
+            <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Região</th>
+            <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Status</th>
+            <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Atualização</th>
+            <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Ações</th>
+          </tr>
+        </thead>
+        <tbody data-admin-ocorrencias-lista>
+          {% for ocorrencia in ocorrencias %}
+            <tr
+              data-admin-ocorrencia
+              data-tipo="{{ ocorrencia.tipo }}"
+              data-status="{{ ocorrencia.status }}"
+              data-busca="{{ ocorrencia.get_tipo_display }} {{ ocorrencia.regiao.nome|default:'' }} {{ ocorrencia.descricao }}"
+              data-criada-em="{{ ocorrencia.criada_em|date:'c' }}"
+              data-rotulo-tipo="{{ ocorrencia.get_tipo_display }}"
+              data-rotulo-status="{{ ocorrencia.get_status_display }}"
+              data-ocorrencia-id="{{ ocorrencia.pk }}"
+              data-ocorrencia-tipo="{{ ocorrencia.tipo }}"
+              data-ocorrencia-status="{{ ocorrencia.status }}"
+              data-ocorrencia-regiao="{{ ocorrencia.regiao_id|default:'' }}"
+              data-ocorrencia-descricao="{{ ocorrencia.descricao }}"
+            >
+              <td class="px-4 py-3 text-[0.8125rem] font-semibold text-tinta">{{ ocorrencia.descricao|truncatechars:60|default:"Sem descrição informada." }}</td>
+              <td class="px-4 py-3 text-[0.8125rem] text-[#67756c]">{{ ocorrencia.get_tipo_display }}</td>
+              <td class="px-4 py-3 text-[0.8125rem] text-[#67756c]">{{ ocorrencia.regiao.nome|default:"—" }}</td>
+              <td data-admin-ocorrencia-status-label class="px-4 py-3 text-[0.8125rem] font-bold text-verde-escuro">{{ ocorrencia.get_status_display }}</td>
+              <td class="px-4 py-3 text-[0.8125rem] text-[#67756c]">{{ ocorrencia.criada_em|date:"d/m/Y H:i" }}</td>
+              <td class="px-4 py-3 text-[0.8125rem]">
+                {% if perms.ocorrencias.change_ocorrencia %}
+                  <button type="button" data-admin-ocorrencia-acao="editar" data-ocorrencia-id="{{ ocorrencia.pk }}" data-status-url="{% url 'administracao:atualizar_status_ocorrencia' ocorrencia.pk %}" class="font-extrabold text-verde underline decoration-verde/30 underline-offset-4 hover:decoration-verde focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Editar status</button>
+                {% else %}
+                  <span class="text-[#879389]">Somente leitura</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="px-4 py-10 text-center">
+                <span class="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-salvia/70 text-verde">
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 10c0 4.6-7 11-7 11S5 14.6 5 10a7 7 0 1 1 14 0Z" />
+                    <circle cx="12" cy="10" r="2.2" />
+                  </svg>
+                </span>
+                <strong class="block text-sm font-extrabold text-verde-escuro">Nenhuma ocorrência para exibir.</strong>
+                <span class="mt-1 block text-[0.75rem] text-[#67756c]">As ocorrências registradas aparecerão aqui.</span>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <p data-admin-ocorrencias-vazio class="mb-0 mt-3 text-[0.75rem] text-[#879389]" hidden>Nenhuma ocorrência com esses filtros.</p>
+  </section>
+
+  <div data-admin-ocorrencia-modal="editar" hidden role="dialog" aria-modal="true" aria-labelledby="admin-ocorrencia-editar-titulo" tabindex="-1" class="perfil-modal fixed inset-0 z-50 flex items-end justify-center bg-[#26323b]/50 p-4 sm:items-center">
+    <div class="perfil-modal__cartao max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[1.25rem] border border-borda bg-white p-5 shadow-[0_22px_60px_rgba(38,50,59,0.18)] sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="home__eyebrow mb-2 mt-0 text-[0.625rem]">AÇÃO ADMINISTRATIVA</p>
+          <h3 id="admin-ocorrencia-editar-titulo" class="m-0 text-xl font-extrabold tracking-[-0.03em] text-tinta">Atualizar status da ocorrência</h3>
+        </div>
+        <button type="button" data-admin-ocorrencia-fechar aria-label="Fechar edição" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-borda bg-white text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="mb-0 mt-5 text-[0.8125rem] leading-relaxed text-[#67756c]">
+        <p class="mb-1">Tipo: <strong data-admin-ocorrencia-tipo class="font-extrabold text-tinta"></strong></p>
+        <p class="mb-1">Descrição:</p>
+        <p data-admin-ocorrencia-descricao class="mb-0 whitespace-pre-line font-semibold text-tinta"></p>
+        <span class="mt-1 block text-[0.6875rem] text-[#879389]">ID <span data-admin-ocorrencia-id-exibicao></span></span>
+      </div>
+      <form data-admin-ocorrencia-form="editar" novalidate class="m-0 mt-5 flex flex-col gap-4">
+        <input type="hidden" name="id" data-admin-ocorrencia-id value="" />
+        {% csrf_token %}
+
+        <div class="flex flex-col gap-2">
+          <label for="admin-ocorrencia-status" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Status</label>
+          <select id="admin-ocorrencia-status" name="status" data-admin-ocorrencia-campo="status" class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70">
+            {% for valor, rotulo in status %}
+              <option value="{{ valor }}">{{ rotulo }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <p data-admin-ocorrencia-form-status role="status" aria-live="polite" class="mb-0 text-[0.75rem] font-semibold text-[#67756c]"></p>
+
+        <div class="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" data-admin-ocorrencia-fechar class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl border border-borda bg-white px-4 text-[0.75rem] font-extrabold text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Cancelar</button>
+          <button type="submit" class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl bg-verde-escuro px-4 text-[0.75rem] font-extrabold text-white transition hover:bg-[#173e31] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde-escuro">Salvar status</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <section aria-labelledby="ocorrencias-tipos-titulo" class="mt-8 rounded-[1.25rem] border border-borda bg-white p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h3 id="ocorrencias-tipos-titulo" class="m-0 text-[0.9375rem] font-extrabold tracking-[-0.01em] text-tinta">Tipos de ocorrência</h3>
+        <p class="mb-0 mt-1 max-w-xl text-[0.75rem] leading-relaxed text-[#67756c]">
+          Tipos disponíveis para registro, definidos no cadastro de ocorrências.
+        </p>
+      </div>
+      <button type="button" data-admin-tipo-acao="novo" class="inline-flex min-h-[2.5rem] items-center rounded-xl border border-verde px-3 text-[0.75rem] font-extrabold text-verde transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Novo tipo</button>
+    </div>
+
+    <p data-admin-tipos-status role="status" aria-live="polite" class="mb-0 mt-3 text-[0.75rem] font-semibold text-[#67756c]"></p>
+
+    <div class="mt-4 overflow-x-auto rounded-[1.25rem] border border-borda">
+      <table class="w-full min-w-[36rem] border-collapse text-left">
+        <thead class="bg-[#fdfcf9]">
+          <tr>
+            <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Tipo</th>
+            <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Descrição</th>
+            <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Situação</th>
+            <th scope="col" class="px-4 py-3 text-[0.625rem] font-extrabold uppercase tracking-[0.08em] text-[#879389]">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for valor, rotulo in tipos %}
+            <tr>
+              <td class="px-4 py-3 text-[0.8125rem] font-semibold text-tinta">{{ valor }}</td>
+              <td class="px-4 py-3 text-[0.8125rem] text-[#67756c]">{{ rotulo }}</td>
+              <td class="px-4 py-3 text-[0.8125rem] text-verde-escuro">Disponível</td>
+              <td class="px-4 py-3 text-[0.8125rem]">
+                <button type="button" data-admin-tipo-acao="editar" data-tipo-valor="{{ valor }}" data-tipo-rotulo="{{ rotulo }}" class="mr-3 font-extrabold text-verde underline decoration-verde/30 underline-offset-4 hover:decoration-verde focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Editar</button>
+                <button type="button" data-admin-tipo-acao="desativar" data-tipo-valor="{{ valor }}" data-tipo-rotulo="{{ rotulo }}" class="font-extrabold text-red-700 underline decoration-red-300 underline-offset-4 hover:decoration-red-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Desativar</button>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4" class="px-4 py-10 text-center">
+                <strong class="block text-sm font-extrabold text-verde-escuro">Nenhum tipo cadastrado.</strong>
+                <span class="mt-1 block text-[0.75rem] text-[#67756c]">Os tipos de ocorrência aparecerão aqui.</span>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <p class="mb-0 mt-4 rounded-xl border border-borda bg-[#fdfcf9] px-4 py-3 text-[0.75rem] leading-relaxed text-[#67756c]">
+      Cadastre, atualize ou desative os tipos disponíveis para registro de ocorrências.
+    </p>
+  </section>
+
+  <div data-admin-tipo-modal="novo" hidden role="dialog" aria-modal="true" aria-labelledby="admin-tipo-novo-titulo" aria-describedby="admin-tipo-novo-aviso" tabindex="-1" class="perfil-modal fixed inset-0 z-50 flex items-end justify-center bg-[#26323b]/50 p-4 sm:items-center">
+    <div class="perfil-modal__cartao w-full max-w-lg rounded-[1.25rem] border border-borda bg-white p-5 shadow-[0_22px_60px_rgba(38,50,59,0.18)] sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <h3 id="admin-tipo-novo-titulo" class="m-0 text-xl font-extrabold tracking-[-0.03em] text-tinta">Novo tipo de ocorrência</h3>
+        <button type="button" data-admin-tipo-fechar aria-label="Fechar cadastro de tipo" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-borda bg-white text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <p id="admin-tipo-novo-aviso" class="mb-0 mt-4 rounded-xl border border-borda bg-[#fdfcf9] px-4 py-3 text-[0.75rem] leading-relaxed text-[#67756c]">Preencha os dados para cadastrar um novo tipo de ocorrência.</p>
+      <form data-admin-tipo-form="novo" novalidate class="m-0 mt-5 flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
+          <label for="admin-tipo-novo-codigo" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Código</label>
+          <input id="admin-tipo-novo-codigo" name="codigo" data-admin-tipo-codigo required class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" placeholder="Ex.: arvore" />
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="admin-tipo-novo-nome" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Descrição</label>
+          <input id="admin-tipo-novo-nome" name="nome" data-admin-tipo-nome required class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" placeholder="Ex.: Árvore (poda ou queda)" />
+        </div>
+        <p data-admin-tipo-erro hidden class="mb-0 text-[0.75rem] font-bold text-red-700">Informe o código e a descrição do tipo.</p>
+        <div class="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" data-admin-tipo-fechar class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl border border-borda bg-white px-4 text-[0.75rem] font-extrabold text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Cancelar</button>
+          <button type="submit" class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl bg-verde-escuro px-4 text-[0.75rem] font-extrabold text-white transition hover:bg-[#173e31] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde-escuro">Cadastrar tipo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div data-admin-tipo-modal="editar" hidden role="dialog" aria-modal="true" aria-labelledby="admin-tipo-editar-titulo" aria-describedby="admin-tipo-editar-aviso" tabindex="-1" class="perfil-modal fixed inset-0 z-50 flex items-end justify-center bg-[#26323b]/50 p-4 sm:items-center">
+    <div class="perfil-modal__cartao w-full max-w-lg rounded-[1.25rem] border border-borda bg-white p-5 shadow-[0_22px_60px_rgba(38,50,59,0.18)] sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <h3 id="admin-tipo-editar-titulo" class="m-0 text-xl font-extrabold tracking-[-0.03em] text-tinta">Editar tipo de ocorrência</h3>
+        <button type="button" data-admin-tipo-fechar aria-label="Fechar edição de tipo" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-borda bg-white text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <p id="admin-tipo-editar-aviso" class="mb-0 mt-4 rounded-xl border border-borda bg-[#fdfcf9] px-4 py-3 text-[0.75rem] leading-relaxed text-[#67756c]">Atualize os dados do tipo selecionado.</p>
+      <form data-admin-tipo-form="editar" novalidate class="m-0 mt-5 flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
+          <label for="admin-tipo-editar-codigo" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Código</label>
+          <input id="admin-tipo-editar-codigo" name="codigo" data-admin-tipo-codigo required class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" />
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="admin-tipo-editar-nome" class="text-[0.6875rem] font-extrabold text-[#5e6b73]">Descrição</label>
+          <input id="admin-tipo-editar-nome" name="nome" data-admin-tipo-nome required class="h-11 w-full rounded-xl border border-borda bg-white px-3.5 text-[0.8125rem] text-tinta focus:border-verde focus:outline-none focus:ring-2 focus:ring-salvia/70" />
+        </div>
+        <p data-admin-tipo-erro hidden class="mb-0 text-[0.75rem] font-bold text-red-700">Informe o código e a descrição do tipo.</p>
+        <div class="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" data-admin-tipo-fechar class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl border border-borda bg-white px-4 text-[0.75rem] font-extrabold text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Cancelar</button>
+          <button type="submit" class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl bg-verde-escuro px-4 text-[0.75rem] font-extrabold text-white transition hover:bg-[#173e31] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde-escuro">Atualizar tipo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div data-admin-tipo-modal="desativar" hidden role="dialog" aria-modal="true" aria-labelledby="admin-tipo-desativar-titulo" aria-describedby="admin-tipo-desativar-aviso" tabindex="-1" class="perfil-modal fixed inset-0 z-50 flex items-end justify-center bg-[#26323b]/50 p-4 sm:items-center">
+    <div class="perfil-modal__cartao w-full max-w-lg rounded-[1.25rem] border border-borda bg-white p-5 shadow-[0_22px_60px_rgba(38,50,59,0.18)] sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <h3 id="admin-tipo-desativar-titulo" class="m-0 text-xl font-extrabold tracking-[-0.03em] text-tinta">Desativar tipo de ocorrência</h3>
+        <button type="button" data-admin-tipo-fechar aria-label="Fechar desativação de tipo" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-borda bg-white text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <p class="mb-0 mt-5 text-[0.8125rem] leading-relaxed text-[#67756c]">Tipo selecionado: <strong data-admin-tipo-selecionado class="font-extrabold text-tinta"></strong></p>
+      <p id="admin-tipo-desativar-aviso" class="mb-0 mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[0.75rem] leading-relaxed text-red-700">Desativar este tipo impedirá novos registros e preservará os anteriores.</p>
+      <form data-admin-tipo-form="desativar" novalidate class="m-0 mt-5">
+        <input type="hidden" name="codigo" data-admin-tipo-codigo value="" />
+        <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" data-admin-tipo-fechar class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl border border-borda bg-white px-4 text-[0.75rem] font-extrabold text-verde-escuro transition hover:bg-salvia/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-verde">Cancelar</button>
+          <button type="submit" class="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl bg-red-600 px-4 text-[0.75rem] font-extrabold text-white transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Desativar tipo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
